@@ -6,8 +6,10 @@ Deployment pipeline, URL management, secrets, and AWS infrastructure.
 
 ## Server Deployment
 
-> **HIBERNATED (Feb 2026):** AWS infrastructure is not running. Server workflows
-> are disabled via GitHub (`gh workflow disable`). Server runs locally only. See server/README.md.
+> **HIBERNATED (Feb 2026):** Server workflows are disabled via GitHub
+> (`gh workflow disable`). Server runs locally only. Disabling workflows did **not**
+> delete AWS resources — dev and prod kept billing until torn down per
+> `server/TEARDOWN.md`. See server/README.md.
 
 Multi-environment deployment pipeline: dev -> staging -> prod. Same Docker image SHA promoted through environments.
 
@@ -57,12 +59,13 @@ E2E_SERVER_URL=http://<nlb-dns>:80 ./scripts/e2e-tests.sh --remote
 **AWS free-tier limitations:**
 - Only `db.t3.micro` RDS instances allowed
 - Max 2 RDS instances -- can't run dev + staging + prod simultaneously (staging destroyed to stay within limit)
-- Use `server-destroy.yml` to tear down unused environments
+- Use `server-destroy.yml` to tear down unused non-prod environments
+- Prod cannot be destroyed by workflow (blocked, plus RDS deletion protection). Full teardown of any environment: `server/TEARDOWN.md`
 
 ## Server URL Management
 
 > **Note:** AWS is hibernated. The URLs in gradle.properties and GitHub secrets
-> point to decommissioned endpoints. Only GrpcLocal mode works.
+> point to endpoints that are (or, once `server/TEARDOWN.md` is run, will be) gone. Only GrpcLocal mode works.
 
 Server URLs (prod and dev) flow through the system as follows:
 

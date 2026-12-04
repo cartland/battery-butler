@@ -52,5 +52,5 @@ Based on **us-west-1** (N. California) on-demand pricing as of Feb 2026.
 1. **Destroy unused environments**: `gh workflow run server-destroy.yml -f environment=staging` — saves ~$41/month per environment.
 2. **Stop Fargate**: Set `ecs_desired_count = 0` in tfvars when not in use — saves ~$9/month.
 3. **Stop RDS**: Stop the instance manually for up to 7 days (AWS auto-restarts after 7 days) — saves ~$12/month.
-4. **Full teardown**: `terraform destroy` when not developing — drops to ~$0.
+4. **Full teardown**: follow [TEARDOWN.md](TEARDOWN.md) — drops to ~$0. Disabling the GitHub workflows alone saves nothing.
 5. **Share RDS**: Long-term, consider sharing one RDS instance across environments with separate databases (requires Terraform refactoring, tracked in `bb-jj7`).

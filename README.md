@@ -5,7 +5,7 @@
 <!-- Server badge (uncomment when AWS infra is re-enabled):
 [![Server Deploy](https://github.com/cartland/battery-butler/actions/workflows/server-build.yml/badge.svg?branch=main)](https://github.com/cartland/battery-butler/actions/workflows/server-build.yml?query=branch%3Amain)
 -->
-> **Server**: AWS infrastructure is hibernated. Server workflows are disabled. See [`server/README.md`](server/README.md) for the re-enable checklist.
+> **Server**: Server workflows are disabled (Feb 2026) and the server runs locally only. Disabling the workflows did **not** delete the AWS resources — tear them down with [`server/TEARDOWN.md`](server/TEARDOWN.md). Re-enable checklist: [`server/README.md`](server/README.md).
 
 **Battery Butler** is a Kotlin Multiplatform (KMP) application designed to help users track battery usage and replacements for their household devices. It leverages modern Android and KMP technologies including Compose Multiplatform, Room, and on-device AI integration.
 
