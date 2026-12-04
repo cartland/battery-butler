@@ -1,8 +1,11 @@
 # Battery Butler Server (AWS Deployment)
 
 > **STATUS: HIBERNATED (Feb 2026)**
-> AWS infrastructure is not running. The server runs locally only.
-> All infrastructure code is preserved. See "Re-enabling AWS" below.
+> The server workflows are disabled and the server runs locally only. All
+> infrastructure code is preserved. See "Re-enabling AWS" below.
+>
+> **Hibernation did not delete the AWS resources.** Dev and prod kept running
+> (~$122/month) after Feb 2026. To stop the bill, follow [TEARDOWN.md](TEARDOWN.md).
 
 This directory contains the gRPC Server application and the Infrastructure-as-Code (Terraform) to deploy it to AWS.
 
@@ -156,6 +159,12 @@ This project uses [Jib](https://github.com/GoogleContainerTools/jib) to build op
 - **IAM (Identity and Access Management)**: Manages permissions.
 - **AZ (Availability Zone)**: Distinct data centers within an AWS Region.
 - **S3 (Simple Storage Service)**: Object storage for Terraform state.
+
+## Tearing Down
+
+Disabling workflows stops deploys, not spending. See [TEARDOWN.md](TEARDOWN.md) for the
+full procedure (prod's database has deletion protection and needs a final snapshot, so
+`server-destroy.yml` cannot remove it).
 
 ## Re-enabling AWS
 

@@ -14,8 +14,9 @@ Promote the server Docker image from dev to production.
 > **This is the only path to production.** All deploys go to dev first.
 > Prod is always a promotion of a dev-validated image — never a direct deploy.
 
-> **HIBERNATED (Feb 2026):** AWS infrastructure is not running. All deploy
+> **HIBERNATED (Feb 2026):** All deploy
 > workflows are disabled via GitHub (`gh workflow disable`). The server runs locally only.
+> Hibernation did not delete AWS resources; to stop spending see `server/TEARDOWN.md`.
 > To re-enable, see the checklist in `server/README.md`.
 
 ## Steps

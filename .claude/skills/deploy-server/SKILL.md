@@ -14,8 +14,9 @@ Deploy the gRPC server to the **dev** environment.
 > **All deploys go to dev first. NEVER deploy directly to prod.**
 > To promote to prod, use `/promote-server` after validating on dev.
 
-> **HIBERNATED (Feb 2026):** AWS infrastructure is not running. All deploy
+> **HIBERNATED (Feb 2026):** All deploy
 > workflows are disabled via GitHub (`gh workflow disable`). The server runs locally only.
+> Hibernation did not delete AWS resources; to stop spending see `server/TEARDOWN.md`.
 > To re-enable, see the checklist in `server/README.md`.
 
 ## Prerequisites

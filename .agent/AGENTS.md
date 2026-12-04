@@ -73,6 +73,9 @@ Regardless of the role, the agent remains a tool, and the user retains ultimate 
 
     > **HIBERNATED (Feb 2026):** Server deploy workflows are disabled. The server
     > runs locally only. Skip `./scripts/deploy-status.sh` at session start.
+    > Disabled workflows do not stop AWS billing — tearing down resources is
+    > `server/TEARDOWN.md` (lesson: dev+prod billed ~$122/mo for 10 months after
+    > "hibernation" because nothing was destroyed).
 
 4.  **ALWAYS Ask Before Destructive or Irreversible Actions**:
     *   Creating tags, deploying, force-pushing, deleting branches on remote, or any action that affects production requires explicit confirmation.
