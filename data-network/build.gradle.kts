@@ -36,8 +36,6 @@ kotlin {
     }
 
     // Generate BuildConfig.kt for commonMain
-    val serverUrlProvider = providers.gradleProperty("PRODUCTION_SERVER_URL")
-    val devServerUrlProvider = providers.gradleProperty("DEV_SERVER_URL")
     // Labs REST sync config (Workstream E). Blank when unset, so a Labs mode is selectable but
     // unconfigured until the owner provides these (ORG_GRADLE_PROJECT_LABS_* / local.properties).
     // Per-env because staging/prod are separate Firebase projects with separate (public) Web API
@@ -57,8 +55,6 @@ kotlin {
     val generateBuildConfig = tasks.register("generateBuildConfig") {
         val buildConfigDir = layout.buildDirectory.dir("generated/buildConfig/commonMain")
 
-        inputs.property("serverUrl", serverUrlProvider.orElse(""))
-        inputs.property("devServerUrl", devServerUrlProvider.orElse(""))
         inputs.property("labsStagingFirebaseApiKey", labsStagingFirebaseApiKeyProvider.orElse(""))
         inputs.property("labsProdFirebaseApiKey", labsProdFirebaseApiKeyProvider.orElse(""))
         inputs.property("labsStagingUrl", labsStagingUrlProvider.orElse(""))
@@ -70,8 +66,6 @@ kotlin {
         outputs.dir(buildConfigDir)
 
         doLast {
-            val serverUrl = serverUrlProvider.orNull
-            val devServerUrl = devServerUrlProvider.orNull
             val labsStagingFirebaseApiKey = labsStagingFirebaseApiKeyProvider.orElse("").get()
             val labsProdFirebaseApiKey = labsProdFirebaseApiKeyProvider.orElse("").get()
             val labsStagingUrl = labsStagingUrlProvider.orElse("").get()
@@ -88,8 +82,6 @@ kotlin {
                 package com.chriscartland.batterybutler.datanetwork
 
                 object BuildConfig {
-                    const val PRODUCTION_SERVER_URL = "$serverUrl"
-                    const val DEV_SERVER_URL = "$devServerUrl"
                     const val LABS_STAGING_FIREBASE_API_KEY = "$labsStagingFirebaseApiKey"
                     const val LABS_PROD_FIREBASE_API_KEY = "$labsProdFirebaseApiKey"
                     const val LABS_STAGING_URL = "$labsStagingUrl"

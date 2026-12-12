@@ -61,8 +61,6 @@ class DataStoreDataModeRepository(
         private const val TYPE_MOCK = "mock"
         private const val TYPE_NONE = "none"
         private const val TYPE_GRPC_LOCAL = "grpc_local"
-        private const val TYPE_GRPC_AWS = "grpc_aws"
-        private const val TYPE_GRPC_DEV = "grpc_dev"
         private const val TYPE_LABS_STAGING = "labs_staging"
         private const val TYPE_LABS_PROD = "labs_prod"
         private const val SEPARATOR = ":"
@@ -74,12 +72,18 @@ class DataStoreDataModeRepository(
 
             return when (type) {
                 TYPE_MOCK -> DataMode.Mock
+
                 TYPE_NONE -> DataMode.None
+
                 TYPE_GRPC_LOCAL -> DataMode.GrpcLocal(url)
-                TYPE_GRPC_AWS -> DataMode.GrpcAws(url)
-                TYPE_GRPC_DEV -> DataMode.GrpcDev(url)
+
                 TYPE_LABS_STAGING -> DataMode.LabsStaging(url)
+
                 TYPE_LABS_PROD -> DataMode.LabsProd(url)
+
+                // Includes the retired "grpc_aws" / "grpc_dev" values: the AWS backends they
+                // pointed at were torn down, so an install that still has one stored lands on the
+                // default (Labs) instead. Its old local database file is left on disk untouched.
                 else -> default
             }
         }
@@ -89,8 +93,6 @@ class DataStoreDataModeRepository(
                 is DataMode.Mock -> TYPE_MOCK
                 is DataMode.None -> TYPE_NONE
                 is DataMode.GrpcLocal -> "$TYPE_GRPC_LOCAL$SEPARATOR${url.orEmpty()}"
-                is DataMode.GrpcAws -> "$TYPE_GRPC_AWS$SEPARATOR${url.orEmpty()}"
-                is DataMode.GrpcDev -> "$TYPE_GRPC_DEV$SEPARATOR${url.orEmpty()}"
                 is DataMode.LabsStaging -> "$TYPE_LABS_STAGING$SEPARATOR${url.orEmpty()}"
                 is DataMode.LabsProd -> "$TYPE_LABS_PROD$SEPARATOR${url.orEmpty()}"
             }

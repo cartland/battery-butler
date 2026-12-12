@@ -71,6 +71,27 @@ class DataStoreDataModeRepositoryTest {
                 "distinctUntilChanged must collapse only consecutive duplicates, not real changes",
             )
         }
+
+    @Test
+    fun `a stored retired AWS mode falls back to the default Labs mode`() =
+        runTest {
+            // Values a pre-2026-12 install may still hold: the AWS gRPC modes, since removed.
+            val retired = listOf(
+                "grpc_aws:http://bb-prod-nlb.example.com:80",
+                "grpc_aws:",
+                "grpc_dev:http://bb-dev-nlb.example.com:80",
+            )
+
+            for (stored in retired) {
+                val emitted = repositoryOver(flowOf(stored)).dataMode.toList()
+
+                assertEquals(
+                    listOf(DataMode.LabsProd("https://cartland-labs.web.app")),
+                    emitted,
+                    "\"$stored\" must open on the default backend, not fail or stay on AWS",
+                )
+            }
+        }
 }
 
 /** A [PreferencesDataSource] whose stored value flow is supplied directly by the test. */

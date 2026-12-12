@@ -22,6 +22,6 @@ class ApiKeyForModeTest {
     fun nonLabsModesFallBackToTheStagingKey() {
         assertEquals("staging-key", apiKeyForMode(DataMode.None, keys))
         assertEquals("staging-key", apiKeyForMode(DataMode.Mock, keys))
-        assertEquals("staging-key", apiKeyForMode(DataMode.GrpcAws("https://grpc"), keys))
+        assertEquals("staging-key", apiKeyForMode(DataMode.GrpcLocal("http://localhost:50051"), keys))
     }
 }

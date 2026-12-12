@@ -41,7 +41,7 @@ Development implementation:
 
 Routes to appropriate data source based on `DataMode`:
 - `Mock` → MockRemoteDataSource
-- `GrpcLocal` / `GrpcAws` / `GrpcDev` → GrpcSyncDataSource
+- `GrpcLocal` → GrpcSyncDataSource
 
 ### SyncMapper
 

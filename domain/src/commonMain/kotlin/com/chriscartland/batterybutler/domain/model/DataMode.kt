@@ -5,7 +5,10 @@ package com.chriscartland.batterybutler.domain.model
  *
  * @property Mock Runs completely offline with simulated data.
  * @property GrpcLocal Connects to a locally running gRPC server (e.g., localhost).
- * @property GrpcAws Connects to the production AWS gRPC environment.
+ *
+ * The AWS-hosted gRPC modes (`GrpcAws`, `GrpcDev`) were removed when that infrastructure was torn
+ * down (2026-12-12). A stored selection of either falls back to the default mode — see
+ * `DataStoreDataModeRepository`.
  */
 sealed interface DataMode {
     /**
@@ -23,22 +26,6 @@ sealed interface DataMode {
      * @param url Optional override URL.
      */
     data class GrpcLocal(
-        val url: String?,
-    ) : DataMode
-
-    /**
-     * Production AWS cloud mode.
-     * @param url Optional override URL.
-     */
-    data class GrpcAws(
-        val url: String?,
-    ) : DataMode
-
-    /**
-     * Dev server mode.
-     * @param url Optional override URL.
-     */
-    data class GrpcDev(
         val url: String?,
     ) : DataMode
 

@@ -377,15 +377,6 @@ To enable the AI features (Gemini), you need an API Key.
     GEMINI_API_KEY=your_api_key_here
     ```
 
-### Server URL (Optional)
-
-Local builds use the `PRODUCTION_SERVER_URL` value from `gradle.properties` by default. CI builds override this via the `PRODUCTION_SERVER_URL` GitHub secret (auto-synced from terraform after each deploy). To override locally:
-
-```properties
-# In gradle.properties (or pass via -P flag)
-PRODUCTION_SERVER_URL=http://your-server-url:port
-```
-
 ## 🔐 Google Sign-In Configuration (Optional)
 
 Google Sign-In is disabled by default. To enable:

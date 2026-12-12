@@ -4,7 +4,6 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import co.touchlab.kermit.Logger
-import com.chriscartland.batterybutler.datanetwork.BuildConfig
 import com.chriscartland.batterybutler.domain.model.DataMode
 import com.chriscartland.batterybutler.usecase.SetDataModeUseCase
 import kotlinx.coroutines.CoroutineScope
@@ -31,10 +30,6 @@ class DebugDataModeReceiver(
             val mode = when (modeString) {
                 // Hardcoded Android Emulator Localhost
                 "GRPC_LOCAL" -> DataMode.GrpcLocal("http://10.0.2.2:50051")
-
-                "GRPC_AWS" -> DataMode.GrpcAws(BuildConfig.PRODUCTION_SERVER_URL)
-
-                "GRPC_DEV" -> DataMode.GrpcDev(BuildConfig.DEV_SERVER_URL)
 
                 "MOCK" -> DataMode.Mock
 

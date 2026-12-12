@@ -55,8 +55,6 @@ import com.chriscartland.batterybutler.composeresources.generated.resources.ai_e
 import com.chriscartland.batterybutler.composeresources.generated.resources.ai_engine_noop
 import com.chriscartland.batterybutler.composeresources.generated.resources.ai_engine_on_device
 import com.chriscartland.batterybutler.composeresources.generated.resources.ai_engine_title
-import com.chriscartland.batterybutler.composeresources.generated.resources.data_mode_grpc_aws
-import com.chriscartland.batterybutler.composeresources.generated.resources.data_mode_grpc_dev
 import com.chriscartland.batterybutler.composeresources.generated.resources.data_mode_grpc_local
 import com.chriscartland.batterybutler.composeresources.generated.resources.data_mode_labs_prod
 import com.chriscartland.batterybutler.composeresources.generated.resources.data_mode_labs_staging
@@ -400,14 +398,6 @@ fun SettingsContent(
 
                         is DataMode.GrpcLocal -> composeStringResource(
                             Res.string.data_mode_grpc_local,
-                        )
-
-                        is DataMode.GrpcAws -> composeStringResource(
-                            Res.string.data_mode_grpc_aws,
-                        )
-
-                        is DataMode.GrpcDev -> composeStringResource(
-                            Res.string.data_mode_grpc_dev,
                         )
 
                         is DataMode.LabsStaging -> composeStringResource(
@@ -883,8 +873,8 @@ fun SettingsContentAllDataModesPreview() {
                 DataMode.None,
                 DataMode.Mock,
                 DataMode.GrpcLocal("http://10.0.2.2:50051"),
-                DataMode.GrpcDev("http://example.com:80"),
-                DataMode.GrpcAws("http://example.com:80"),
+                DataMode.LabsStaging("https://example.com"),
+                DataMode.LabsProd("https://example.com"),
             ),
             onDataModeSelected = {},
             aiEngineType = AiEngineType.Cloud,

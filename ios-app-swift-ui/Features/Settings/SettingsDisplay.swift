@@ -13,10 +13,6 @@ enum SettingsDisplay {
             return String(localized: "settings.data_mode.mock")
         case is DataModeGrpcLocal:
             return String(localized: "settings.data_mode.grpc_local")
-        case is DataModeGrpcAws:
-            return String(localized: "settings.data_mode.grpc_aws")
-        case is DataModeGrpcDev:
-            return String(localized: "settings.data_mode.grpc_dev")
         default:
             return String(localized: "common.unknown")
         }

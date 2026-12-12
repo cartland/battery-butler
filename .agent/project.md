@@ -366,8 +366,8 @@ switch-and-leak scenario this guards against. **Reach for this instead of a bare
 
 `SettingsViewModel.availableDataModes` shows **Device only / Production /
 Staging / Mock** (`DataMode.None` / `LabsProd` / `LabsStaging` / `Mock`) by
-default, in that order. The legacy own-backend modes (`GrpcLocal`, `GrpcAws`,
-`GrpcDev` — AWS infrastructure is hibernated) are appended only when
+default, in that order. The legacy own-backend mode (`GrpcLocal`, a server on the
+developer's machine; the AWS modes were removed on 2026-12-12) is appended only when
 `featureFlagProvider.isEnabled(FeatureFlag.LEGACY_DATA_MODES)` is true; that
 flag is not added to the `enabledFeatures` set in either `AppComponent.kt`
 (Android/Desktop) or `NativeComponent.kt` (iOS), so it's disabled by default
@@ -388,10 +388,10 @@ in-memory flag. `DynamicDatabaseProvider` opens a distinct SQLite file per
 changes (this per-subtype isolation existed since PR #1052).
 
 **Fixed in PR #1324**: `fromDataMode` used to match on the `DataMode`
-sealed subtype only, discarding the `url` payload `GrpcLocal`/`GrpcAws`/`GrpcDev`/
-`LabsStaging`/`LabsProd` all carry — so two different real backends sharing a
-subtype but a different url (reachable via the `ServerUrlReceiver` adb debug
-tool) would silently share one file. `DatabaseOption` is now a data class keyed
+sealed subtype only, discarding the `url` payload `GrpcLocal`/
+`LabsStaging`/`LabsProd` all carry (and the since-removed AWS modes did) — so two
+different real backends sharing a subtype but a different url would silently
+share one file. `DatabaseOption` is now a data class keyed
 on `(category: DatabaseCategory, fileName: String)`, where `fileName` gets a
 hash-of-normalized-url suffix whenever the mode carries a real url; a null/blank
 url still resolves to the bare per-category file name (`DatabaseOption.baseFileNames`),
@@ -453,7 +453,7 @@ data arrives (falls back to the ambient background sync loop, which still
 recovers — not a correctness bug, see `bb-labs-cold-resync` in TODO.md).
 
 Deferred: the app's own gRPC `AuthRepository.signOut()` has the identical gap
-(one global account across `GrpcLocal`/`GrpcAws`/`GrpcDev`, vs. Labs's
+(one global account across the `Grpc*` modes, vs. Labs's
 per-environment sessions) — not fixed, since "which mode's data to clear" is
 less unambiguous there.
 
