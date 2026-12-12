@@ -94,7 +94,7 @@ fi
 # --- 5. Block tag creation/modification (only listing allowed) ---
 if echo "$STRIPPED" | grep -qE '\bgit\s+tag\b'; then
   if ! echo "$STRIPPED" | grep -qE '\bgit\s+tag\b.*(-l\b|--list\b)'; then
-    deny "BLOCKED: Never create or modify tags directly. Use release scripts (/release-android, /promote-server). Use git tag -l to list."
+    deny "BLOCKED: Never create or modify tags directly. Use release scripts (/release-android). Use git tag -l to list."
   fi
 fi
 

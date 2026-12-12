@@ -19,5 +19,5 @@ Run the gRPC server locally.
 ## Notes
 
 - The server uses PostgreSQL for persistence (configure connection in server/app/src/main/resources/application.conf)
-- For production deployment to AWS, use `/deploy-server` instead
+- There is no deployed server: the AWS stack was torn down on 2026-12-12 (see `server/TEARDOWN.md`)
 - The server implements the gRPC service definitions from the Wire/proto files

@@ -2,10 +2,7 @@
 
 [![CI](https://github.com/cartland/battery-butler/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/cartland/battery-butler/actions/workflows/ci.yml?query=branch%3Amain)
 [![Release](https://github.com/cartland/battery-butler/actions/workflows/release-android.yml/badge.svg)](https://github.com/cartland/battery-butler/actions/workflows/release-android.yml)
-<!-- Server badge (uncomment when AWS infra is re-enabled):
-[![Server Deploy](https://github.com/cartland/battery-butler/actions/workflows/server-build.yml/badge.svg?branch=main)](https://github.com/cartland/battery-butler/actions/workflows/server-build.yml?query=branch%3Amain)
--->
-> **Server**: Server workflows are disabled (Feb 2026) and the server runs locally only. Disabling the workflows did **not** delete the AWS resources — tear them down with [`server/TEARDOWN.md`](server/TEARDOWN.md). Re-enable checklist: [`server/README.md`](server/README.md).
+> **Server**: The server runs locally only. Its AWS deployment was torn down on 2026-12-12 and the deploy workflows removed — see [`server/TEARDOWN.md`](server/TEARDOWN.md). The apps sync through the Labs backend.
 
 **Battery Butler** is a Kotlin Multiplatform (KMP) application designed to help users track battery usage and replacements for their household devices. It leverages modern Android and KMP technologies including Compose Multiplatform, Room, and on-device AI integration.
 

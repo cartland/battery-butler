@@ -65,17 +65,13 @@ Regardless of the role, the agent remains a tool, and the user retains ultimate 
         `--confirm-tag` + `--confirm-hash` command it prints **verbatim**. Observed
         2026-07-31 during the `android/65` release.
 
-3.  **NEVER Deploy Directly to Production**:
-    *   **All server deploys go to dev first.** Use `/deploy-server` or `./scripts/release-server.sh`.
-    *   **Prod is always a promotion from dev.** Use `/promote-server` or `./scripts/promote-server.sh`.
-    *   **NEVER** run `gh workflow run server-deploy-prod.yml` directly — always use the promote script.
-    *   Validate on dev (E2E tests, manual checks) before promoting to prod.
-
-    > **HIBERNATED (Feb 2026):** Server deploy workflows are disabled. The server
-    > runs locally only. Skip `./scripts/deploy-status.sh` at session start.
-    > Disabled workflows do not stop AWS billing — tearing down resources is
-    > `server/TEARDOWN.md` (lesson: dev+prod billed ~$122/mo for 10 months after
-    > "hibernation" because nothing was destroyed).
+3.  **There Is No Server Deployment**:
+    *   The AWS stack was torn down on 2026-12-12 and the server deploy workflows, scripts
+        and skills were removed. The server runs locally only (`/run-server`); the apps sync
+        through the Labs backend. See `.agent/server.md` → "Server Deployment".
+    *   Lesson kept from the teardown: disabling workflows does not stop cloud billing —
+        dev+prod billed ~$122/mo for 10 months after "hibernation" because nothing was
+        destroyed. Infrastructure is only gone once its resources are deleted.
 
 4.  **ALWAYS Ask Before Destructive or Irreversible Actions**:
     *   Creating tags, deploying, force-pushing, deleting branches on remote, or any action that affects production requires explicit confirmation.
@@ -241,7 +237,6 @@ Separately: a stale `~/Library/Developer/Xcode/DerivedData/iosAppSwiftUI-*` can 
   - Read `TODO.md` (repo root) to see current tasks.
   - Run `/check-ci-issues` (or `gh issue list --label ci-failure --state open`) — if any `ci-failure` + `blocking` issue is open, **fixing main is priority zero**. Every PR's `report_blocking_issues` check warns while one is open; it never blocks, so a repair can always land, and anything else waits or says in its PR why it isn't waiting. See `.agent/ci.md` → "Post-Merge Auto-Issue Safety Net".
   - **"0 open ci-failure issues" is necessary but not sufficient** for "main is healthy." The auto-issue workflow only fires after a full push-to-main CI completes (~22 min for `validation_ios_ui` alone). If the latest push-to-main run is still in progress, the safety net hasn't had a chance to file. Verify with `gh run list --branch main --workflow "Battery Butler CI" --event push --limit 1 --json conclusion,status` — only trust `conclusion: success` AND `status: completed` for the actual HEAD commit. Observed this session: reported "Issues: 0 open" in `/repo-check`, then 7 min later the workflow filed #1144 + #1145 for an in-progress failure I missed.
-  - Run `./scripts/deploy-status.sh` to check server deployment state and drift.
   - For team sessions, use Claude's TaskCreate/TaskList for coordination — not `TODO.md`.
 
 - **Bash Commands**:

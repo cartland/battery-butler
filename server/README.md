@@ -1,11 +1,9 @@
 # Battery Butler Server (AWS Deployment)
 
-> **STATUS: HIBERNATED (Feb 2026)**
-> The server workflows are disabled and the server runs locally only. All
-> infrastructure code is preserved. See "Re-enabling AWS" below.
->
-> **Hibernation did not delete the AWS resources.** Dev and prod kept running
-> (~$122/month) after Feb 2026. To stop the bill, follow [TEARDOWN.md](TEARDOWN.md).
+> **STATUS: TORN DOWN (2026-12-12)**
+> The AWS deployment (dev + prod) was destroyed and the deploy workflows, scripts and
+> skills were removed from this repo. The server runs locally only; the apps sync
+> through the Labs backend. See [TEARDOWN.md](TEARDOWN.md) and "Restoring AWS" below.
 
 This directory contains the gRPC Server application and the Infrastructure-as-Code (Terraform) to deploy it to AWS.
 
@@ -20,89 +18,13 @@ The server is deployed as a containerized microservice on **AWS Fargate** (Serve
 - **Database**: Amazon RDS (PostgreSQL) - `db.t3.micro`.
 - **Secrets**: Database credentials managed via AWS Secrets Manager.
 
-## Multi-Environment Deployment
+## Former Deployment Pipeline
 
-The server uses a **build once, deploy many** strategy. The same Docker image SHA is promoted through environments:
-
-```
-Push to main -> Build Image -> Tag with SHA -> Push to ECR -> Auto-deploy to Dev
-                                                                     |
-                                              Manual trigger -> Deploy to Staging
-                                                                     |
-                                       Manual trigger + approval -> Deploy to Prod
-```
-
-### Environments
-
-| Environment | Trigger | State Key | GitHub Environment |
-|-------------|---------|-----------|-------------------|
-| **Dev** | Auto on push to main | `server/dev/terraform.tfstate` | `dev` |
-| **Staging** | Manual `workflow_dispatch` | `server/staging/terraform.tfstate` | `staging` |
-| **Production** | Manual + reviewer approval | `server/prod/terraform.tfstate` | `production` |
-
-Each environment has its own Terraform state and configuration in `terraform/environments/{env}.tfvars`.
-
-### Workflows
-
-| Workflow | File | Purpose |
-|----------|------|---------|
-| Build & Deploy Dev | `server-build.yml` | Build container, push to ECR, deploy to dev |
-| Deploy Staging | `server-deploy-staging.yml` | Promote image to staging |
-| Deploy Production | `server-deploy-prod.yml` | Promote image to prod (with approval) |
-| Destroy | `server-destroy.yml` | Tear down staging or dev infrastructure |
-| Rollback | `server-rollback.yml` | Emergency rollback to previous image |
-
-### Deploy Commands
-
-```bash
-# Check latest dev image tag from build logs
-gh run list --workflow=server-build.yml --limit 1
-
-# Promote to staging
-gh workflow run server-deploy-staging.yml -f image_tag=<sha>
-
-# Promote to production (requires approval on GitHub)
-gh workflow run server-deploy-prod.yml -f image_tag=<sha>
-
-# Destroy an environment
-gh workflow run server-destroy.yml -f environment=staging
-```
-
-### Testing Endpoints
-
-The NLB exposes port 80 (TCP), forwarding to gRPC on port 50051:
-
-```bash
-# Install grpcurl if needed: brew install grpcurl
-
-# Test an endpoint
-grpcurl -plaintext -proto protos/com/chriscartland/batterybutler/protos/battery_service.proto \
-  <nlb-dns>:80 com.chriscartland.batterybutler.proto.BatteryService/GetServerStatus
-```
-
-## Prerequisites (GitHub Secrets)
-
-| Secret Name | Description |
-|:---|:---|
-| `AWS_ACCESS_KEY_ID` | IAM User Access Key |
-| `AWS_SECRET_ACCESS_KEY` | IAM User Secret Key |
-| `AWS_DEPLOY_ROLE_ARN` | (Optional) OIDC role ARN for keyless auth |
-| `TF_STATE_BUCKET` | S3 bucket for Terraform state |
-| `TF_LOCK_TABLE` | DynamoDB table for state locking |
-| `BOT_PAT` | GitHub PAT with `repo` scope (used to auto-sync server URL secrets) |
-| `PRODUCTION_SERVER_URL` | Production NLB URL (auto-synced by prod deploy workflow) |
-| `DEV_SERVER_URL` | Dev NLB URL (auto-synced by dev deploy workflow) |
-
-See `AWS_SETUP.md` for detailed setup instructions.
-
-### Auto-Synced Secrets
-
-Deploy workflows automatically update server URL secrets after each `terraform apply`:
-
-- `server-build.yml` (dev deploy) → syncs `DEV_SERVER_URL`
-- `server-deploy-prod.yml` (prod deploy) → syncs `PRODUCTION_SERVER_URL`
-
-This ensures the Android release workflow (`release-android.yml`) always builds against the correct NLB hostname, even after infrastructure recreates. The sync uses `BOT_PAT` with `continue-on-error` so a failed sync doesn't fail the deploy.
+Until 2026-12-12 the server was built once and promoted dev → staging → prod by six GitHub
+workflows (`server-build`, `server-deploy-staging`, `server-deploy-prod`, `server-destroy`,
+`server-rollback`, `release-server`) plus `scripts/release-server.sh`,
+`scripts/promote-server.sh` and `scripts/deploy-status.sh`. All of them were removed with the
+teardown; they were last on `main` at `cd19ea32` if they are ever needed again.
 
 ## IAM Permissions
 
@@ -162,19 +84,16 @@ This project uses [Jib](https://github.com/GoogleContainerTools/jib) to build op
 
 ## Tearing Down
 
-Disabling workflows stops deploys, not spending. See [TEARDOWN.md](TEARDOWN.md) for the
-full procedure (prod's database has deletion protection and needs a final snapshot, so
-`server-destroy.yml` cannot remove it).
+Done on 2026-12-12 — see [TEARDOWN.md](TEARDOWN.md) for the procedure and the log. Lesson:
+disabling workflows stops deploys, not spending.
 
-## Re-enabling AWS
+## Restoring AWS
 
-When ready to restore AWS infrastructure:
+Nothing survives to restore from: the Terraform state bucket, lock table, ECR images, deploy
+IAM user and the prod database (and its final snapshot) are all gone. Restoring means starting
+fresh:
 
-1. Rotate AWS IAM credentials, update GitHub secrets
-2. Re-enable all 6 server workflows: `gh workflow enable <name>` for server-build, server-deploy-staging, server-deploy-prod, server-destroy, server-rollback, release-server
-3. Run `server-build.yml` to rebuild and deploy to dev
-4. Update `gradle.properties` comment (remove hibernation note)
-5. Update `strings.xml` — remove "(disabled)" from server labels
-6. Reorder `SettingsViewModel.availableDataModes` — AWS options first
-7. Update this README — remove hibernation notice
-8. Promote to prod via `/promote-server`
+1. Create a new state bucket + lock table and deploy credentials, and set the GitHub secrets.
+2. Recover the deploy workflows and scripts from git history (`git show cd19ea32:<path>`).
+3. `terraform apply` dev from `server/terraform/`, then promote to prod.
+4. Re-add a gRPC AWS data mode to the apps if they should use it (removed 2026-12-12).
