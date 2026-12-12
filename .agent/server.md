@@ -6,61 +6,16 @@ Deployment pipeline, URL management, secrets, and AWS infrastructure.
 
 ## Server Deployment
 
-> **HIBERNATED (Feb 2026):** Server workflows are disabled via GitHub
-> (`gh workflow disable`). Server runs locally only. Disabling workflows did **not**
-> delete AWS resources — dev and prod kept billing until torn down per
-> `server/TEARDOWN.md`. See server/README.md.
+> **TORN DOWN (2026-12-12):** the AWS stack (dev + prod: ECS, NLBs, RDS, ECR, Terraform
+> state bucket and lock table) was destroyed, and the server deploy workflows, scripts and
+> skills were removed from this repo. The server runs **locally only** (`/run-server`); the
+> apps sync through the Labs backend. Nothing in this repo deploys a server any more.
 
-Multi-environment deployment pipeline: dev -> staging -> prod. Same Docker image SHA promoted through environments.
-
-**Deployment rules:**
-- **All deploys go to dev first.** Never deploy directly to prod.
-- **Prod is always a promotion from dev.** Use `./scripts/promote-server.sh` (or `/promote-server`) to promote the dev image to prod. This ensures prod only runs images that have been validated on dev.
-
-**Workflows:**
-- `server-build.yml` -- Auto-deploys to dev on push to main (server changes), syncs `DEV_SERVER_URL` secret
-- `server-deploy-staging.yml` -- Manual trigger with `image_tag` input
-- `server-deploy-prod.yml` -- Manual trigger with approval gate, syncs `PRODUCTION_SERVER_URL` secret
-- `server-destroy.yml` -- Tear down staging/dev infrastructure
-- `server-rollback.yml` -- Emergency rollback
-
-**Deploy commands:**
-```bash
-# Check what's deployed right now
-./scripts/deploy-status.sh
-
-# Promote to staging
-gh workflow run server-deploy-staging.yml -f image_tag=<sha>
-
-# Promote to prod (requires approval)
-gh workflow run server-deploy-prod.yml -f image_tag=<sha>
-
-# Test endpoints
-grpcurl -plaintext -proto protos/com/chriscartland/batterybutler/protos/battery_service.proto \
-  <nlb-dns>:80 com.chriscartland.batterybutler.proto.BatteryService/GetServerStatus
-
-# Run E2E tests against a live environment
-E2E_SERVER_URL=http://<nlb-dns>:80 ./scripts/e2e-tests.sh --remote
-```
-
-**Deployment observability:**
-- `./scripts/deploy-status.sh` -- Shows image tag, status, commit, and drift warnings for each environment
-- GitHub commit statuses (`deploy/dev`, `deploy/staging`, `deploy/prod`) -- Annotated on each commit after deploy, visible on GitHub commit pages
-- Deploy workflows always check prod vs dev drift (run `deploy-status.sh` at session start)
-
-**Key architecture decisions:**
-- ECR is managed outside terraform (data source, not resource) to avoid state lock issues
-- Each environment has separate terraform state (`server/{env}/terraform.tfstate`)
-- Concurrency groups prevent parallel deploys to same environment
-- IAM permissions documented in `server/iam_policy.json` -- update AWS Console manually when changed
-- Deploy workflows auto-sync NLB hostname to GitHub secrets (`PRODUCTION_SERVER_URL`, `DEV_SERVER_URL`)
-- `release-android.yml` validates server connectivity before Play Store upload
-
-**AWS free-tier limitations:**
-- Only `db.t3.micro` RDS instances allowed
-- Max 2 RDS instances -- can't run dev + staging + prod simultaneously (staging destroyed to stay within limit)
-- Use `server-destroy.yml` to tear down unused non-prod environments
-- Prod cannot be destroyed by workflow (blocked, plus RDS deletion protection). Full teardown of any environment: `server/TEARDOWN.md`
+What remains for reference: `server/terraform/` (the infrastructure definition),
+`server/TEARDOWN.md` (how it was taken down, and what restoring would take) and
+`server/iam_policy.json`. Restoring AWS would mean re-bootstrapping the state bucket, lock table
+and deploy credentials, and recovering the deploy workflows from git history (they were last on
+`main` at `cd19ea32`).
 
 ## Server URL Management
 

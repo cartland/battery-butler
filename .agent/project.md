@@ -750,12 +750,6 @@ ruby ios-app-swift-ui/sync_pbxproj.rb         # Sync Swift files to Xcode
 ```bash
 # Android release
 ./scripts/release-android.sh
-
-# Server release
-./scripts/release-server.sh
-
-# Promote server dev → prod
-./scripts/promote-server.sh
 ```
 
 Release scripts check for existing tags, increment correctly, provide confirmation prompts, and ensure you're on the right commit.

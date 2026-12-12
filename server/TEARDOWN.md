@@ -176,5 +176,8 @@ delete the state files from the bucket.
 | Date | Environment | How | Final snapshot |
 |---|---|---|---|
 | 2026-02-08 | staging | `server-destroy.yml` | none (non-prod skips it) |
-| _pending_ | dev | this procedure | |
-| _pending_ | prod | this procedure | |
+| 2026-12-12 | dev | `terraform destroy` (this procedure) | none |
+| 2026-12-12 | prod | `terraform destroy` (this procedure) | taken, then deleted by the owner the same day (the database never had a connection) |
+
+The same day: the ECR repository, Terraform state bucket, lock table, DB-credential secrets and
+the deploy IAM user were deleted, and the server deploy workflows were removed from this repo.

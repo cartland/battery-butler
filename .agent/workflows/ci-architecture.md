@@ -9,11 +9,6 @@ This document explains the CI workflows and their design decisions.
 | `ci.yml` | PR, main push | Build validation (Android, iOS, Desktop, Server) |
 | `auto-generate.yml` | main push | Generate diagrams, analysis, screenshots post-merge |
 | `ci-trigger-auto-prs.yml` | workflow dispatch | Dispatch CI on auto-generated PRs |
-| `server-build.yml` | main push (server paths) | Build + deploy to dev |
-| `server-deploy-staging.yml` | manual | Deploy to staging |
-| `server-deploy-prod.yml` | manual + approval | Deploy to production |
-| `server-destroy.yml` | manual | Tear down staging/dev infrastructure |
-| `server-rollback.yml` | manual | Emergency rollback |
 | `release-android.yml` | Tag push (`android/N`) | Release to Play Store |
 
 ## Core Design Rule
