@@ -19,43 +19,27 @@ and deploy credentials, and recovering the deploy workflows from git history (th
 
 ## Server URL Management
 
-> **Note:** AWS is hibernated. The URLs in gradle.properties and GitHub secrets
-> point to endpoints that are (or, once `server/TEARDOWN.md` is run, will be) gone. Only GrpcLocal mode works.
-
-Server URLs (prod and dev) flow through the system as follows:
-
-**Source of truth:** GitHub secrets `PRODUCTION_SERVER_URL` and `DEV_SERVER_URL`, auto-synced from terraform output after each deploy.
-
-**How it propagates:**
-1. Terraform creates NLB → deploy workflows capture `nlb_dns_name` → `gh secret set PRODUCTION_SERVER_URL` / `DEV_SERVER_URL`
-2. CI workflows set `ORG_GRADLE_PROJECT_PRODUCTION_SERVER_URL` and `ORG_GRADLE_PROJECT_DEV_SERVER_URL` env vars from the secrets
-3. Gradle reads them as project properties → `data-network/build.gradle.kts` generates `BuildConfig.kt` with both constants
-4. Code accesses via `BuildConfig.PRODUCTION_SERVER_URL` and `BuildConfig.DEV_SERVER_URL`
-
-**DI pattern for modules without data-network dependency:**
-- `ProductionServerUrl` and `DevServerUrl` data classes (in `domain/model/`) wrap the URLs for type-safe injection
-- `AppComponent` (Android/Desktop) and `NativeComponent` (iOS) provide both from BuildConfig
-- ViewModels and other components receive them via constructor injection
+The mobile apps no longer carry any AWS server URL. The AWS stack was torn down on 2026-12-12, and
+the `GrpcAws` / `GrpcDev` data modes, the `ProductionServerUrl` / `DevServerUrl` types, and the
+`BuildConfig.PRODUCTION_SERVER_URL` / `DEV_SERVER_URL` constants were removed with it. The apps sync
+through the Labs backend (`LABS_PROD_URL` / `LABS_STAGING_URL`).
 
 **DataMode variants:**
-- `DataMode.None` — Device only, no backend (default)
+- `DataMode.None` — Device only, no backend
 - `DataMode.LabsProd(url)` — Production (Labs REST backend, prod channel)
 - `DataMode.LabsStaging(url)` — Staging (Labs REST backend, staging channel)
 - `DataMode.Mock` — Offline mock data
-- `DataMode.GrpcAws(url)` — legacy own-backend prod server (AWS, hibernated)
-- `DataMode.GrpcDev(url)` — legacy own-backend dev server (AWS, hibernated)
 - `DataMode.GrpcLocal(url)` — legacy own-backend local development server
 
-Settings UI shows **Device only / Production / Staging / Mock** by default, in that order. The
-three legacy `Grpc*` variants are hidden behind `FeatureFlag.LEGACY_DATA_MODES` (disabled by
-default in both `AppComponent` and `NativeComponent` — see `bb-data-location-rename` history in
-`TODO.md`); enable that flag locally to surface them for AWS-backend debugging.
+Settings UI shows **Device only / Production / Staging / Mock** by default, in that order.
+`GrpcLocal` is hidden behind `FeatureFlag.LEGACY_DATA_MODES` (disabled by default in both
+`AppComponent` and `NativeComponent`); enable that flag locally to run against a server on your
+machine. An install that still has `grpc_aws` / `grpc_dev` stored opens on the default mode
+(`DataStoreDataModeRepository`); its old local database file is left on disk untouched.
 
 **Key rules:**
-- **NEVER hardcode NLB hostnames** in Kotlin source — use `BuildConfig.PRODUCTION_SERVER_URL` / `BuildConfig.DEV_SERVER_URL` or `ProductionServerUrl` / `DevServerUrl`
-- `gradle.properties` has fallback values for local dev only; CI always overrides from secrets
-- `release-android.yml` validates server connectivity before uploading to Play Store
-- When adding a new DataMode variant, update all `when` branches (check: DelegatingGrpcClient, DelegatingRemoteDataSource, DynamicDatabaseProvider, DataStoreDataModeRepository, SettingsContent, DebugDataModeReceiver, DataModeTest) and `SettingsViewModel.availableDataModes`
+- **NEVER hardcode server hostnames** in Kotlin source — use the `BuildConfig.LABS_*` values
+- When adding a new DataMode variant, update all `when` branches (check: DelegatingGrpcClient, DelegatingRemoteDataSource, DynamicDatabaseProvider, DataStoreDataModeRepository, SettingsContent, DebugDataModeReceiver, DataModeTest), the Swift `SettingsDisplay` / `SettingsScreen` switches, and `SettingsViewModel.availableDataModes`
 
 ## Secrets Management
 

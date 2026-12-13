@@ -9,15 +9,15 @@ import kotlin.test.assertNull
 class DatabaseOptionTest {
     @Test
     fun `same mode constructed twice resolves to an equal DatabaseOption`() {
-        val a = DatabaseOption.fromDataMode(DataMode.GrpcAws("https://prod.example.com"))
-        val b = DatabaseOption.fromDataMode(DataMode.GrpcAws("https://prod.example.com"))
+        val a = DatabaseOption.fromDataMode(DataMode.LabsProd("https://prod.example.com"))
+        val b = DatabaseOption.fromDataMode(DataMode.LabsProd("https://prod.example.com"))
         assertEquals(a, b)
     }
 
     @Test
     fun `same subtype with a different url resolves to a different DatabaseOption and file name`() {
-        val a = DatabaseOption.fromDataMode(DataMode.GrpcAws("https://prod-a.example.com"))
-        val b = DatabaseOption.fromDataMode(DataMode.GrpcAws("https://prod-b.example.com"))
+        val a = DatabaseOption.fromDataMode(DataMode.LabsProd("https://prod-a.example.com"))
+        val b = DatabaseOption.fromDataMode(DataMode.LabsProd("https://prod-b.example.com"))
         assertNotEquals(a, b)
         assertNotEquals(a.fileName, b.fileName)
         // This is the exact bug this class exists to prevent: two different real backends must
@@ -27,9 +27,9 @@ class DatabaseOptionTest {
 
     @Test
     fun `null and blank urls resolve to the bare category file with no suffix`() {
-        val nullUrl = DatabaseOption.fromDataMode(DataMode.GrpcAws(null))
-        val blankUrl = DatabaseOption.fromDataMode(DataMode.GrpcAws("   "))
-        val bare = DatabaseOption.baseFileNames.getValue(DatabaseCategory.ProductionServer)
+        val nullUrl = DatabaseOption.fromDataMode(DataMode.LabsProd(null))
+        val blankUrl = DatabaseOption.fromDataMode(DataMode.LabsProd("   "))
+        val bare = DatabaseOption.baseFileNames.getValue(DatabaseCategory.LabsProd)
         assertEquals(bare, nullUrl.fileName)
         assertEquals(bare, blankUrl.fileName)
         assertEquals(nullUrl, blankUrl)
@@ -37,16 +37,16 @@ class DatabaseOptionTest {
 
     @Test
     fun `a literal 'null' string url does not collide with an actual null url`() {
-        val nullUrl = DatabaseOption.fromDataMode(DataMode.GrpcAws(null))
-        val literalNullString = DatabaseOption.fromDataMode(DataMode.GrpcAws("null"))
+        val nullUrl = DatabaseOption.fromDataMode(DataMode.LabsProd(null))
+        val literalNullString = DatabaseOption.fromDataMode(DataMode.LabsProd("null"))
         assertNotEquals(nullUrl, literalNullString)
-        assertNotEquals(DatabaseOption.baseFileNames.getValue(DatabaseCategory.ProductionServer), literalNullString.fileName)
+        assertNotEquals(DatabaseOption.baseFileNames.getValue(DatabaseCategory.LabsProd), literalNullString.fileName)
     }
 
     @Test
     fun `case and trailing-slash-only url differences normalize to the same key`() {
-        val a = DatabaseOption.fromDataMode(DataMode.GrpcDev("http://Example.com:8080/"))
-        val b = DatabaseOption.fromDataMode(DataMode.GrpcDev("http://example.com:8080"))
+        val a = DatabaseOption.fromDataMode(DataMode.LabsStaging("http://Example.com:8080/"))
+        val b = DatabaseOption.fromDataMode(DataMode.LabsStaging("http://example.com:8080"))
         assertEquals(a, b)
     }
 
@@ -55,8 +55,6 @@ class DatabaseOptionTest {
         assertEquals("battery-butler-offline.db", DatabaseOption.baseFileNames.getValue(DatabaseCategory.Offline))
         assertEquals("battery-butler-mock.db", DatabaseOption.baseFileNames.getValue(DatabaseCategory.Mock))
         assertEquals("battery-butler-local-server.db", DatabaseOption.baseFileNames.getValue(DatabaseCategory.LocalServer))
-        assertEquals("battery-butler-production-server.db", DatabaseOption.baseFileNames.getValue(DatabaseCategory.ProductionServer))
-        assertEquals("battery-butler-dev-server.db", DatabaseOption.baseFileNames.getValue(DatabaseCategory.DevServer))
         assertEquals("battery-butler-labs-staging.db", DatabaseOption.baseFileNames.getValue(DatabaseCategory.LabsStaging))
         assertEquals("battery-butler-labs-prod.db", DatabaseOption.baseFileNames.getValue(DatabaseCategory.LabsProd))
     }
@@ -66,8 +64,6 @@ class DatabaseOptionTest {
         assertEquals("battery-butler.db", DatabaseOption.legacyFileNames[DatabaseCategory.Offline])
         assertEquals("battery-butler-dev.db", DatabaseOption.legacyFileNames[DatabaseCategory.Mock])
         assertNull(DatabaseOption.legacyFileNames[DatabaseCategory.LocalServer])
-        assertNull(DatabaseOption.legacyFileNames[DatabaseCategory.ProductionServer])
-        assertNull(DatabaseOption.legacyFileNames[DatabaseCategory.DevServer])
     }
 
     @Test

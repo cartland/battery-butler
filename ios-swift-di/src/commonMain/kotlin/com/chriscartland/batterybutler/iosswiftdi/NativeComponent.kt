@@ -31,12 +31,10 @@ import com.chriscartland.batterybutler.datanetwork.BuildConfig
 import com.chriscartland.batterybutler.datanetwork.DeviceImageDataSource
 import com.chriscartland.batterybutler.datanetwork.NoOpDeviceImageDataSource
 import com.chriscartland.batterybutler.datanetwork.RemoteDataSource
-import com.chriscartland.batterybutler.domain.model.DevServerUrl
 import com.chriscartland.batterybutler.domain.model.DispatcherProvider
 import com.chriscartland.batterybutler.domain.model.FeatureFlag
 import com.chriscartland.batterybutler.domain.model.LabsProdUrl
 import com.chriscartland.batterybutler.domain.model.LabsStagingUrl
-import com.chriscartland.batterybutler.domain.model.ProductionServerUrl
 import com.chriscartland.batterybutler.domain.model.ai.AiEngine
 import com.chriscartland.batterybutler.domain.repository.AiPreferencesRepository
 import com.chriscartland.batterybutler.domain.repository.AuthRepository
@@ -183,14 +181,6 @@ abstract class NativeComponent(
         }
         return DefaultFeatureFlagProvider(enabledFeatures)
     }
-
-    @Provides
-    @SharedSingleton
-    fun provideProductionServerUrl(): ProductionServerUrl = ProductionServerUrl(BuildConfig.PRODUCTION_SERVER_URL)
-
-    @Provides
-    @SharedSingleton
-    fun provideDevServerUrl(): DevServerUrl = DevServerUrl(BuildConfig.DEV_SERVER_URL)
 
     // SettingsViewModel takes these (Workstream E) to offer the Labs data modes; the iOS
     // NativeComponent must provide them just like AppComponent does, or its kotlin-inject graph

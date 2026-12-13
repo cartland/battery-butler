@@ -15,7 +15,6 @@ import com.chriscartland.batterybutler.datanetwork.auth.GoogleSignInBridge
 import com.chriscartland.batterybutler.datanetwork.grpc.DelegatingGrpcClient
 import com.chriscartland.batterybutler.datanetwork.grpc.NetworkComponent
 import com.chriscartland.batterybutler.domain.model.AppVersion
-import com.chriscartland.batterybutler.domain.model.DevServerUrl
 import com.chriscartland.batterybutler.domain.model.DispatcherProvider
 import com.chriscartland.batterybutler.domain.model.FeatureFlag
 import com.chriscartland.batterybutler.domain.model.LabsFirebaseApiKey
@@ -23,7 +22,6 @@ import com.chriscartland.batterybutler.domain.model.LabsProdGoogleOAuthClient
 import com.chriscartland.batterybutler.domain.model.LabsProdUrl
 import com.chriscartland.batterybutler.domain.model.LabsStagingGoogleOAuthClient
 import com.chriscartland.batterybutler.domain.model.LabsStagingUrl
-import com.chriscartland.batterybutler.domain.model.ProductionServerUrl
 import com.chriscartland.batterybutler.domain.model.ai.AiEngine
 import com.chriscartland.batterybutler.domain.repository.AiPreferencesRepository
 import com.chriscartland.batterybutler.domain.repository.AppInfoRepository
@@ -90,14 +88,6 @@ abstract class AppComponent(
     abstract val dataModeRepository: DataModeRepository
     abstract val restartCoordinator: RestartCoordinator
     abstract override val appScope: CoroutineScope
-
-    @Provides
-    @Singleton
-    fun provideProductionServerUrl(): ProductionServerUrl = ProductionServerUrl(BuildConfig.PRODUCTION_SERVER_URL)
-
-    @Provides
-    @Singleton
-    fun provideDevServerUrl(): DevServerUrl = DevServerUrl(BuildConfig.DEV_SERVER_URL)
 
     @Provides
     @Singleton

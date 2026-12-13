@@ -12,8 +12,6 @@ private val representativeModes = listOf(
     DataMode.None,
     DataMode.Mock,
     DataMode.GrpcLocal("http://localhost:50051"),
-    DataMode.GrpcAws("http://prod:443"),
-    DataMode.GrpcDev("http://dev:443"),
     DataMode.LabsStaging("https://staging.example.com"),
     DataMode.LabsProd("https://prod.example.com"),
 )
@@ -38,8 +36,8 @@ class DatabaseFactoryTest {
         assertEquals("battery-butler-offline.db", DatabaseOption.baseFileNames.getValue(DatabaseCategory.Offline))
         assertEquals("battery-butler-mock.db", DatabaseOption.baseFileNames.getValue(DatabaseCategory.Mock))
         assertEquals("battery-butler-local-server.db", DatabaseOption.baseFileNames.getValue(DatabaseCategory.LocalServer))
-        assertEquals("battery-butler-production-server.db", DatabaseOption.baseFileNames.getValue(DatabaseCategory.ProductionServer))
-        assertEquals("battery-butler-dev-server.db", DatabaseOption.baseFileNames.getValue(DatabaseCategory.DevServer))
+        assertEquals("battery-butler-labs-staging.db", DatabaseOption.baseFileNames.getValue(DatabaseCategory.LabsStaging))
+        assertEquals("battery-butler-labs-prod.db", DatabaseOption.baseFileNames.getValue(DatabaseCategory.LabsProd))
     }
 
     @Test
@@ -93,8 +91,8 @@ class DatabaseFactoryTest {
     fun `only Offline and Mock have legacy file names`() {
         assertEquals(2, DatabaseOption.legacyFileNames.size)
         assertNull(DatabaseOption.legacyFileNames[DatabaseCategory.LocalServer])
-        assertNull(DatabaseOption.legacyFileNames[DatabaseCategory.ProductionServer])
-        assertNull(DatabaseOption.legacyFileNames[DatabaseCategory.DevServer])
+        assertNull(DatabaseOption.legacyFileNames[DatabaseCategory.LabsStaging])
+        assertNull(DatabaseOption.legacyFileNames[DatabaseCategory.LabsProd])
     }
 
     @Test
@@ -106,12 +104,12 @@ class DatabaseFactoryTest {
             DatabaseOption.fromDataMode(DataMode.GrpcLocal("http://localhost:50051")).category,
         )
         assertEquals(
-            DatabaseCategory.ProductionServer,
-            DatabaseOption.fromDataMode(DataMode.GrpcAws("http://prod:443")).category,
+            DatabaseCategory.LabsStaging,
+            DatabaseOption.fromDataMode(DataMode.LabsStaging("https://staging.example.com")).category,
         )
         assertEquals(
-            DatabaseCategory.DevServer,
-            DatabaseOption.fromDataMode(DataMode.GrpcDev("http://dev:443")).category,
+            DatabaseCategory.LabsProd,
+            DatabaseOption.fromDataMode(DataMode.LabsProd("https://prod.example.com")).category,
         )
     }
 

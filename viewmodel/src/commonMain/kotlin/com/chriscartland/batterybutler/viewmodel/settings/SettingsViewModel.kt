@@ -3,13 +3,11 @@ package com.chriscartland.batterybutler.viewmodel.settings
 import com.chriscartland.batterybutler.domain.model.AppVersion
 import com.chriscartland.batterybutler.domain.model.AuthState
 import com.chriscartland.batterybutler.domain.model.DataMode
-import com.chriscartland.batterybutler.domain.model.DevServerUrl
 import com.chriscartland.batterybutler.domain.model.FeatureFlag
 import com.chriscartland.batterybutler.domain.model.ImportResult
 import com.chriscartland.batterybutler.domain.model.LabsProdUrl
 import com.chriscartland.batterybutler.domain.model.LabsStagingUrl
 import com.chriscartland.batterybutler.domain.model.LegacyDatabaseInfo
-import com.chriscartland.batterybutler.domain.model.ProductionServerUrl
 import com.chriscartland.batterybutler.domain.model.RestoreResult
 import com.chriscartland.batterybutler.domain.model.Result
 import com.chriscartland.batterybutler.domain.model.User
@@ -58,8 +56,6 @@ class SettingsViewModel(
     private val signOutLabsUseCase: SignOutLabsUseCase,
     private val signOutUseCase: SignOutUseCase,
     private val featureFlagProvider: FeatureFlagProvider,
-    productionServerUrl: ProductionServerUrl,
-    devServerUrl: DevServerUrl,
     labsStagingUrl: LabsStagingUrl,
     labsProdUrl: LabsProdUrl,
 ) : ViewModel() {
@@ -70,8 +66,8 @@ class SettingsViewModel(
             DataMode.None,
         )
 
-    // User-facing order: Device only, Production, Staging, Mock. GrpcLocal/GrpcAws/GrpcDev are
-    // legacy own-backend modes (AWS infrastructure is hibernated) hidden behind
+    // User-facing order: Device only, Production, Staging, Mock. GrpcLocal (a gRPC server on the
+    // developer's machine) is the legacy own-backend mode, hidden behind
     // FeatureFlag.LEGACY_DATA_MODES, disabled by default — see AppComponent/NativeComponent.
     val availableDataModes = buildList {
         add(DataMode.None)
@@ -80,8 +76,6 @@ class SettingsViewModel(
         add(DataMode.Mock)
         if (featureFlagProvider.isEnabled(FeatureFlag.LEGACY_DATA_MODES)) {
             add(DataMode.GrpcLocal("http://10.0.2.2:50051"))
-            add(DataMode.GrpcDev(devServerUrl.url))
-            add(DataMode.GrpcAws(productionServerUrl.url))
         }
     }
 

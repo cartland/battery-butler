@@ -22,7 +22,7 @@ import kotlin.test.assertTrue
  */
 class DatabaseFilePromotionTest {
     private val tmpDir = File(System.getProperty("java.io.tmpdir"))
-    private val prodBareFileName = DatabaseOption.baseFileNames.getValue(DatabaseCategory.ProductionServer)
+    private val prodBareFileName = DatabaseOption.baseFileNames.getValue(DatabaseCategory.LabsProd)
     private val urlA = "https://prod-a.example.com"
     private val urlB = "https://prod-b.example.com"
 
@@ -31,7 +31,7 @@ class DatabaseFilePromotionTest {
     fun cleanDbFiles() {
         DatabaseOption.baseFileNames.values.forEach { File(tmpDir, it).delete() }
         listOf(urlA, urlB).forEach {
-            File(tmpDir, DatabaseOption.fromDataMode(DataMode.GrpcAws(it)).fileName).delete()
+            File(tmpDir, DatabaseOption.fromDataMode(DataMode.LabsProd(it)).fileName).delete()
         }
     }
 
@@ -41,7 +41,7 @@ class DatabaseFilePromotionTest {
     fun `configured url inherits an existing bare file's data, and the bare file is consumed`() =
         runTest {
             val factory = DatabaseFactory()
-            val bareOption = DatabaseOption(DatabaseCategory.ProductionServer, prodBareFileName)
+            val bareOption = DatabaseOption(DatabaseCategory.LabsProd, prodBareFileName)
             val type = marker()
 
             // Seed a bare (pre-upgrade-style) file directly, bypassing fromDataMode.
@@ -51,7 +51,7 @@ class DatabaseFilePromotionTest {
             factory.evict(bareOption)
             assertTrue(File(tmpDir, prodBareFileName).exists(), "bare file should exist after seeding")
 
-            val promoted = factory.createDatabase(DatabaseOption.fromDataMode(DataMode.GrpcAws(urlA)))
+            val promoted = factory.createDatabase(DatabaseOption.fromDataMode(DataMode.LabsProd(urlA)))
             val types = promoted.deviceDao().getAllDeviceTypes().first()
 
             assertEquals(1, types.size)
@@ -63,7 +63,7 @@ class DatabaseFilePromotionTest {
     fun `a different url under the same category never sees the other url's data`() =
         runTest {
             val factory = DatabaseFactory()
-            val bareOption = DatabaseOption(DatabaseCategory.ProductionServer, prodBareFileName)
+            val bareOption = DatabaseOption(DatabaseCategory.LabsProd, prodBareFileName)
             val type = marker()
 
             val seedDb = factory.createDatabase(bareOption)
@@ -72,7 +72,7 @@ class DatabaseFilePromotionTest {
             factory.evict(bareOption)
 
             // urlA promotes/inherits the bare file's data.
-            val dbA = factory.createDatabase(DatabaseOption.fromDataMode(DataMode.GrpcAws(urlA)))
+            val dbA = factory.createDatabase(DatabaseOption.fromDataMode(DataMode.LabsProd(urlA)))
             assertEquals(
                 1,
                 dbA
@@ -83,7 +83,7 @@ class DatabaseFilePromotionTest {
             )
 
             // urlB is a different backend under the same category: must start empty, no bleed-through.
-            val dbB = factory.createDatabase(DatabaseOption.fromDataMode(DataMode.GrpcAws(urlB)))
+            val dbB = factory.createDatabase(DatabaseOption.fromDataMode(DataMode.LabsProd(urlB)))
             assertTrue(
                 dbB
                     .deviceDao()
@@ -98,9 +98,9 @@ class DatabaseFilePromotionTest {
     fun `re-opening the same url after evict reuses the already-promoted file`() =
         runTest {
             val factory = DatabaseFactory()
-            val bareOption = DatabaseOption(DatabaseCategory.ProductionServer, prodBareFileName)
+            val bareOption = DatabaseOption(DatabaseCategory.LabsProd, prodBareFileName)
             val type = marker()
-            val option = DatabaseOption.fromDataMode(DataMode.GrpcAws(urlA))
+            val option = DatabaseOption.fromDataMode(DataMode.LabsProd(urlA))
 
             val seedDb = factory.createDatabase(bareOption)
             seedDb.deviceDao().insertDeviceType(type.toEntity())

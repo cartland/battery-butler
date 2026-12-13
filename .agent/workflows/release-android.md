@@ -51,9 +51,8 @@ Release the Android app to Play Store internal testing by creating a release tag
 
 The `release-android.yml` workflow (triggered by `android/*` tags):
 1. Builds the release APK/AAB with signing
-2. Validates server connectivity (`PRODUCTION_SERVER_URL`)
-3. Uploads to Play Store internal testing track
-4. Creates a GitHub Release with the APK attached
+2. Uploads to Play Store internal testing track
+3. Creates a GitHub Release with the APK attached
 
 ## Notes
 

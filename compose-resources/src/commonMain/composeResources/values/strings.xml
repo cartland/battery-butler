@@ -35,10 +35,8 @@
     <string name="data_mode_labs_prod">Production</string>
     <string name="data_mode_labs_staging">Staging</string>
     <string name="data_mode_mock">Mock</string>
-    <!-- Legacy modes, hidden behind FeatureFlag.LEGACY_DATA_MODES (disabled by default) -->
+    <!-- Legacy mode, hidden behind FeatureFlag.LEGACY_DATA_MODES (disabled by default) -->
     <string name="data_mode_grpc_local">gRPC Local</string>
-    <string name="data_mode_grpc_aws">Prod Server (disabled)</string>
-    <string name="data_mode_grpc_dev">Dev Server (disabled)</string>
 
     <!-- AI Engine -->
     <string name="ai_engine_title">AI Engine</string>

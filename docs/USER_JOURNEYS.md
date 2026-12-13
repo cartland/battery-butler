@@ -226,7 +226,7 @@ Use this alongside [FEATURES.md](FEATURES.md) (feature inventory) and [TESTING.m
 
 1. User taps the settings icon.
 2. Settings screen shows: Data Mode selector, Export Data button, App Version.
-3. User can change data mode (Prod Server, Dev Server, gRPC Local, Mock, None/Offline).
+3. User can change data mode (Device only, Production, Staging, Mock; gRPC Local behind a developer flag).
 
 **Edge cases:**
 - Switching data mode triggers sync reconnection

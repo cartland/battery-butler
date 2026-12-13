@@ -38,7 +38,7 @@ Features:
 
 ### InMemoryDataModeRepository
 
-Manages data mode switching between Mock, GrpcLocal, and GrpcAws.
+Manages data mode switching between None, Mock, GrpcLocal, LabsStaging, and LabsProd.
 
 ### StaticAppInfoRepository
 

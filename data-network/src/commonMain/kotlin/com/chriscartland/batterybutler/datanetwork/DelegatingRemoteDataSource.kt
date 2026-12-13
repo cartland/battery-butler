@@ -61,7 +61,7 @@ class DelegatingRemoteDataSource(
                         mockDataSource.state
                     }
 
-                    is DataMode.GrpcLocal, is DataMode.GrpcAws, is DataMode.GrpcDev -> {
+                    is DataMode.GrpcLocal -> {
                         delegatingGrpcClient.clientState.map { clientState ->
                             when (clientState) {
                                 GrpcClientState.Uninitialized -> RemoteDataSourceState.NotStarted
@@ -111,7 +111,7 @@ class DelegatingRemoteDataSource(
                     emitAll(mockDataSource.subscribe())
                 }
 
-                is DataMode.GrpcLocal, is DataMode.GrpcAws, is DataMode.GrpcDev -> {
+                is DataMode.GrpcLocal -> {
                     // Wait for the client to be ready, then hand the stream through. A client
                     // swap mid-stream ends the old stream; the sync loop reconnects and picks
                     // up the new client here.
@@ -143,7 +143,7 @@ class DelegatingRemoteDataSource(
                 mockDataSource.push(update)
             }
 
-            is DataMode.GrpcLocal, is DataMode.GrpcAws, is DataMode.GrpcDev -> {
+            is DataMode.GrpcLocal -> {
                 // Wait for the client to be ready before pushing
                 Logger.d("DelegatingRemoteDS") { "Waiting for gRPC client to be ready..." }
                 delegatingGrpcClient.clientState.first { it is GrpcClientState.Ready }

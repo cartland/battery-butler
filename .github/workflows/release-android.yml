@@ -14,8 +14,6 @@ on:
 # Google Play hard limit is 2,100,000,000.
 env:
   VERSION_CODE_SAFETY_LIMIT: 1000000
-  ORG_GRADLE_PROJECT_PRODUCTION_SERVER_URL: ${{ secrets.PRODUCTION_SERVER_URL }}
-  ORG_GRADLE_PROJECT_DEV_SERVER_URL: ${{ secrets.DEV_SERVER_URL }}
   # Labs backend config. All PUBLIC values (shipped in the client): per-env URL, Firebase Web API
   # key, and OAuth Web client ID. Stored as repository Variables (Settings → Secrets and variables →
   # Actions → Variables), not Secrets, because they are not confidential. When LABS_PROD_URL is set,

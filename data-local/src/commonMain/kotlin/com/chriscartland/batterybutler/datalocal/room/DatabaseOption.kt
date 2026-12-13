@@ -6,8 +6,6 @@ enum class DatabaseCategory {
     Offline,
     Mock,
     LocalServer,
-    ProductionServer,
-    DevServer,
     LabsStaging,
     LabsProd,
 }
@@ -29,8 +27,6 @@ data class DatabaseOption(
             DatabaseCategory.Offline to "battery-butler-offline.db",
             DatabaseCategory.Mock to "battery-butler-mock.db",
             DatabaseCategory.LocalServer to "battery-butler-local-server.db",
-            DatabaseCategory.ProductionServer to "battery-butler-production-server.db",
-            DatabaseCategory.DevServer to "battery-butler-dev-server.db",
             DatabaseCategory.LabsStaging to "battery-butler-labs-staging.db",
             DatabaseCategory.LabsProd to "battery-butler-labs-prod.db",
         )
@@ -47,8 +43,8 @@ data class DatabaseOption(
          * Derives the [DatabaseOption] for [mode]. A mode with no url (or a blank one) resolves to
          * the bare per-category file name, unchanged from before this class tracked urls. A mode
          * with a real url gets that file name suffixed with a hash of the normalized url, so two
-         * different urls under the same category (e.g. two [DataMode.GrpcAws] pointed at
-         * different physical servers, as `ServerUrlReceiver` allows) never collide on one file.
+         * different urls under the same category (e.g. two [DataMode.GrpcLocal] pointed at
+         * different physical servers) never collide on one file.
          */
         fun fromDataMode(mode: DataMode): DatabaseOption {
             val category = categoryFor(mode)
@@ -63,8 +59,6 @@ data class DatabaseOption(
                 DataMode.None -> DatabaseCategory.Offline
                 DataMode.Mock -> DatabaseCategory.Mock
                 is DataMode.GrpcLocal -> DatabaseCategory.LocalServer
-                is DataMode.GrpcAws -> DatabaseCategory.ProductionServer
-                is DataMode.GrpcDev -> DatabaseCategory.DevServer
                 is DataMode.LabsStaging -> DatabaseCategory.LabsStaging
                 is DataMode.LabsProd -> DatabaseCategory.LabsProd
             }
@@ -73,8 +67,6 @@ data class DatabaseOption(
         private fun rawUrlFor(mode: DataMode): String? =
             when (mode) {
                 is DataMode.GrpcLocal -> mode.url
-                is DataMode.GrpcAws -> mode.url
-                is DataMode.GrpcDev -> mode.url
                 is DataMode.LabsStaging -> mode.url
                 is DataMode.LabsProd -> mode.url
                 DataMode.Mock, DataMode.None -> null

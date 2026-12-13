@@ -23,11 +23,9 @@ The domain module defines the core business entities, models, and repository con
 
 | Model | Description |
 |-------|-------------|
-| `DataMode` | Sealed interface: None, Mock, GrpcLocal, GrpcAws, GrpcDev, LabsStaging, LabsProd |
+| `DataMode` | Sealed interface: None, Mock, GrpcLocal, LabsStaging, LabsProd |
 | `SyncStatus` | Sealed interface: Idle, Syncing, Success, Failed |
 | `AppVersion` | Platform-specific version info (Android, iOS, Desktop) |
-| `ProductionServerUrl` | Data class wrapping production server URL for type-safe DI |
-| `DevServerUrl` | Data class wrapping dev server URL for type-safe DI |
 
 ### Input DTOs
 

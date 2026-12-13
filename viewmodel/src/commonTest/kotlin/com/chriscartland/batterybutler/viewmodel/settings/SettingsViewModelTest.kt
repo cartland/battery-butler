@@ -3,13 +3,11 @@ package com.chriscartland.batterybutler.viewmodel.settings
 import com.chriscartland.batterybutler.domain.model.AppVersion
 import com.chriscartland.batterybutler.domain.model.AuthState
 import com.chriscartland.batterybutler.domain.model.DataMode
-import com.chriscartland.batterybutler.domain.model.DevServerUrl
 import com.chriscartland.batterybutler.domain.model.DispatcherProvider
 import com.chriscartland.batterybutler.domain.model.FeatureFlag
 import com.chriscartland.batterybutler.domain.model.LabsProdUrl
 import com.chriscartland.batterybutler.domain.model.LabsStagingUrl
 import com.chriscartland.batterybutler.domain.model.LegacyDatabaseInfo
-import com.chriscartland.batterybutler.domain.model.ProductionServerUrl
 import com.chriscartland.batterybutler.domain.model.RestoreResult
 import com.chriscartland.batterybutler.domain.model.SignedOutCause
 import com.chriscartland.batterybutler.domain.model.User
@@ -741,8 +739,6 @@ class SettingsViewModelTest {
             signOutLabsUseCase = SignOutLabsUseCase(labsAuthRepository, deviceRepository, FakeNeedsBatteryRepository()),
             signOutUseCase = SignOutUseCase(authRepository, deviceRepository, FakeNeedsBatteryRepository()),
             featureFlagProvider = featureFlagProvider,
-            productionServerUrl = ProductionServerUrl("http://test-server:80"),
-            devServerUrl = DevServerUrl("http://test-dev-server:80"),
             labsStagingUrl = LabsStagingUrl("https://staging.example"),
             labsProdUrl = LabsProdUrl("https://prod.example"),
         )
@@ -767,17 +763,15 @@ class SettingsViewModelTest {
         }
 
     @Test
-    fun `availableDataModes includes legacy modes when LEGACY_DATA_MODES flag is enabled`() =
+    fun `availableDataModes adds only the local gRPC mode when LEGACY_DATA_MODES flag is enabled`() =
         runTest {
             val viewModel = createViewModel(
                 featureFlagProvider = FakeFeatureFlagProvider(setOf(FeatureFlag.LEGACY_DATA_MODES)),
             )
             advanceUntilIdle()
 
-            assertEquals(7, viewModel.availableDataModes.size)
+            assertEquals(5, viewModel.availableDataModes.size)
             assertTrue(viewModel.availableDataModes.any { it is DataMode.GrpcLocal })
-            assertTrue(viewModel.availableDataModes.any { it is DataMode.GrpcAws })
-            assertTrue(viewModel.availableDataModes.any { it is DataMode.GrpcDev })
         }
 
     // endregion

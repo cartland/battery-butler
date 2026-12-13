@@ -336,10 +336,6 @@ struct SettingsContentView: View {
             return true
         case (let aLocal as DataModeGrpcLocal, let bLocal as DataModeGrpcLocal):
             return aLocal.url == bLocal.url
-        case (let aAws as DataModeGrpcAws, let bAws as DataModeGrpcAws):
-            return aAws.url == bAws.url
-        case (let aDev as DataModeGrpcDev, let bDev as DataModeGrpcDev):
-            return aDev.url == bDev.url
         default:
             return false
         }

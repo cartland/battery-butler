@@ -239,8 +239,6 @@
 "settings.data_mode.none" = "Device only";
 "settings.data_mode.mock" = "Mock Data";
 "settings.data_mode.grpc_local" = "Local Server";
-"settings.data_mode.grpc_aws" = "Cloud (AWS)";
-"settings.data_mode.grpc_dev" = "Dev Server";
 "settings.section.ai" = "AI";
 "settings.ai_engine.title" = "AI Engine";
 "settings.ai_engine.cloud" = "Cloud (Gemini)";

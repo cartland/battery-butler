@@ -48,52 +48,6 @@ class DataModeTest {
     }
 
     @Test
-    fun `GrpcAws stores url`() {
-        val mode = DataMode.GrpcAws(url = "https://api.example.com")
-
-        assertEquals("https://api.example.com", mode.url)
-    }
-
-    @Test
-    fun `GrpcAws can have null url`() {
-        val mode = DataMode.GrpcAws(url = null)
-
-        assertNull(mode.url)
-    }
-
-    @Test
-    fun `GrpcAws instances with same url are equal`() {
-        val mode1 = DataMode.GrpcAws(url = "https://api.example.com")
-        val mode2 = DataMode.GrpcAws(url = "https://api.example.com")
-
-        assertEquals(mode1, mode2)
-        assertEquals(mode1.hashCode(), mode2.hashCode())
-    }
-
-    @Test
-    fun `GrpcDev stores url`() {
-        val mode = DataMode.GrpcDev(url = "http://dev.example.com")
-
-        assertEquals("http://dev.example.com", mode.url)
-    }
-
-    @Test
-    fun `GrpcDev can have null url`() {
-        val mode = DataMode.GrpcDev(url = null)
-
-        assertNull(mode.url)
-    }
-
-    @Test
-    fun `GrpcDev instances with same url are equal`() {
-        val mode1 = DataMode.GrpcDev(url = "http://dev.example.com")
-        val mode2 = DataMode.GrpcDev(url = "http://dev.example.com")
-
-        assertEquals(mode1, mode2)
-        assertEquals(mode1.hashCode(), mode2.hashCode())
-    }
-
-    @Test
     fun `Labs modes store url and can be null`() {
         assertEquals("https://staging.example", DataMode.LabsStaging("https://staging.example").url)
         assertEquals("https://prod.example", DataMode.LabsProd("https://prod.example").url)
@@ -105,15 +59,11 @@ class DataModeTest {
     fun `sealed interface variants are distinguishable`() {
         val mock: DataMode = DataMode.Mock
         val local: DataMode = DataMode.GrpcLocal("http://localhost")
-        val aws: DataMode = DataMode.GrpcAws("https://aws.example.com")
-        val dev: DataMode = DataMode.GrpcDev("http://dev.example.com")
         val labsStaging: DataMode = DataMode.LabsStaging("https://staging.example")
         val labsProd: DataMode = DataMode.LabsProd("https://prod.example")
 
         assertIs<DataMode.Mock>(mock)
         assertIs<DataMode.GrpcLocal>(local)
-        assertIs<DataMode.GrpcAws>(aws)
-        assertIs<DataMode.GrpcDev>(dev)
         assertIs<DataMode.LabsStaging>(labsStaging)
         assertIs<DataMode.LabsProd>(labsProd)
     }
@@ -124,8 +74,6 @@ class DataModeTest {
             DataMode.Mock,
             DataMode.None,
             DataMode.GrpcLocal("http://localhost"),
-            DataMode.GrpcAws("https://aws.example.com"),
-            DataMode.GrpcDev("http://dev.example.com"),
             DataMode.LabsStaging("https://staging.example"),
             DataMode.LabsProd("https://prod.example"),
         )
@@ -135,8 +83,6 @@ class DataModeTest {
                 is DataMode.Mock -> "mock"
                 is DataMode.None -> "none"
                 is DataMode.GrpcLocal -> "local"
-                is DataMode.GrpcAws -> "aws"
-                is DataMode.GrpcDev -> "dev"
                 is DataMode.LabsStaging -> "labs_staging"
                 is DataMode.LabsProd -> "labs_prod"
             }
@@ -148,11 +94,11 @@ class DataModeTest {
     @Test
     fun `different variant types with same url are not equal`() {
         val local = DataMode.GrpcLocal(url = "http://example.com")
-        val aws = DataMode.GrpcAws(url = "http://example.com")
-        val dev = DataMode.GrpcDev(url = "http://example.com")
+        val labsStaging = DataMode.LabsStaging(url = "http://example.com")
+        val labsProd = DataMode.LabsProd(url = "http://example.com")
 
-        assertNotEquals<DataMode>(local, aws)
-        assertNotEquals<DataMode>(local, dev)
-        assertNotEquals<DataMode>(aws, dev)
+        assertNotEquals<DataMode>(local, labsStaging)
+        assertNotEquals<DataMode>(local, labsProd)
+        assertNotEquals<DataMode>(labsStaging, labsProd)
     }
 }

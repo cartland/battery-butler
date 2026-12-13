@@ -56,24 +56,6 @@ class DelegatingGrpcClient(
                         }
                     }
 
-                    is DataMode.GrpcAws, is DataMode.GrpcDev -> {
-                        val url = when (mode) {
-                            is DataMode.GrpcAws -> mode.url
-                            is DataMode.GrpcDev -> mode.url
-                        }
-                        if (url.isNullOrBlank()) {
-                            GrpcClientState.InvalidConfiguration
-                        } else {
-                            try {
-                                GrpcClientState.Ready(factory(url, dispatcherProvider))
-                            } catch (e: Exception) {
-                                if (e is CancellationException) throw e
-                                Logger.e("DelegatingGrpcClient", e) { "Failed to create gRPC client" }
-                                GrpcClientState.Uninitialized
-                            }
-                        }
-                    }
-
                     // Mock, None, and the Labs (REST) modes don't use a GrpcClient.
                     DataMode.Mock,
                     DataMode.None,
