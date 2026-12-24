@@ -367,12 +367,8 @@ A JVM command-line tool for talking to the Labs REST backend directly, without t
 
 ## 🔑 AI Configuration (Optional)
 
-To enable the AI features (Gemini), you need an API Key.
-1.  Obtain an API Key from [Google AI Studio](https://aistudio.google.com/).
-2.  Add it to your `local.properties` file:
-    ```properties
-    GEMINI_API_KEY=your_api_key_here
-    ```
+Cloud AI chat needs no API key in this repo: the app sends it through the backend, which holds the
+key. Sign in to use it.
 
 ## 🔐 Google Sign-In Configuration (Optional)
 

@@ -187,8 +187,12 @@ updates:
       - "automated"
 
   # GitHub Actions
+  # Actions are pinned to commit SHAs with the version in a trailing comment; Dependabot
+  # updates both. "/" covers .github/workflows only, so composite actions are listed too.
   - package-ecosystem: "github-actions"
-    directory: "/"
+    directories:
+      - "/"
+      - "/.github/actions/*"
     schedule:
       interval: "weekly"
     labels:

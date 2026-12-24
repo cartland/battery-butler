@@ -20,8 +20,13 @@ permissions:
 
 jobs:
   verify-release-build:
-    # Only run if CI passed
-    if: github.event.workflow_run.conclusion == 'success'
+    # Only run if CI passed, and only for code already on main. This job has the signing key,
+    # and the `branches: [main]` filter above matches a branch NAME, so on its own it would
+    # also match a pull request opened from a fork's `main` branch.
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      (github.event.workflow_run.event == 'push' || github.event.workflow_run.event == 'workflow_dispatch') &&
+      github.event.workflow_run.head_repository.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -50,7 +55,7 @@ jobs:
 
       - name: Checkout
         if: steps.verify.outputs.skip != 'true'
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ github.event.workflow_run.head_sha }}
 
@@ -62,11 +67,6 @@ jobs:
         if: steps.verify.outputs.skip != 'true'
         run: |
           echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 --decode > ${{ github.workspace }}/release.keystore
-
-      - name: Write API keys to local.properties
-        if: steps.verify.outputs.skip != 'true'
-        run: |
-          echo "GEMINI_API_KEY=${{ secrets.GEMINI_API_KEY }}" >> local.properties
 
       - name: Inject google-services.json
         if: steps.verify.outputs.skip != 'true'
@@ -112,7 +112,7 @@ jobs:
 
       - name: Upload Bundle Artifact
         if: steps.verify.outputs.skip != 'true'
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: release-verification-${{ github.event.workflow_run.head_sha }}
           path: compose-app/build/outputs/bundle/release/*.aab
