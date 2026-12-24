@@ -757,18 +757,6 @@ backend's `BATTERY-BUTLER.md` → "Owner setup: desktop client auth"; (2) set
 secrets and/or `local.properties`), which data-network's `BuildConfig` consumes (#1286); (3) grant
 the user access on the Labs backend (`grant-access` by email). Unblocks bb-labs-signin and bb-syncit.
 
-### bb-gemini-key-cleanup — Remove the dead `GEMINI_API_KEY` build path
-
-Cloud AI chat no longer calls Gemini from the app: `LabsCloudAiEngine` relays it through the Labs
-backend (`POST /v1/battery-butler/ai/generate`), which holds the key and picks the model. That
-fixed the android/35 regression, where `firebase-ai` needed a real `google-services.json` the repo
-never had (and the app also pinned the since-retired `gemini-2.5-flash`).
-
-Left behind: `compose-app/build.gradle.kts` still generates `BuildConfig.GEMINI_API_KEY` from
-`local.properties`, both release workflows still write the secret there, and nothing reads it.
-Remove the field, the `local.properties` writes, and the repo secret once the relay is verified on
-a release build.
-
 ### bb-ondevice-ai-warmup-verify — Confirm `warmup()` actually fixes the on-device AI `INFERENCE_ERROR` on real hardware
 
 **Context 2026-07-09.** User reported (real device, not emulator — AICore isn't

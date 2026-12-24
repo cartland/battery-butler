@@ -82,7 +82,8 @@ Uses `Context.getDatabasePath()` for app database directory.
 Uses `NSFileManager` Documents directory.
 
 ### Desktop
-Uses system temp directory (`java.io.tmpdir`).
+Preferences, including the sign-in token, live in a private per-user folder (see
+`DesktopPreferencesFile`). Databases use the system temp directory (`java.io.tmpdir`).
 
 ## Testing
 

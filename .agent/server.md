@@ -44,10 +44,6 @@ machine. An install that still has `grpc_aws` / `grpc_dev` stored opens on the d
 ## Secrets Management
 
 **GitHub Secrets** (write-only — values can't be read back):
-- `GEMINI_API_KEY` — Gemini AI API key, written to `local.properties` during Android release builds
-- `E2E_TEST_TOKEN` — Pre-seeds synthetic auth session on dev server
-- `PRODUCTION_SERVER_URL` — Auto-synced from terraform after each deploy
-- `DEV_SERVER_URL` — Auto-synced from terraform after each dev deploy
 - `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD` — Android signing
 - `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` — Play Store upload
 
@@ -78,4 +74,3 @@ aws elbv2 describe-load-balancers --region us-west-1 \
   # Retrieve
   security find-generic-password -a "KEY_NAME" -s "battery-butler" -w
   ```
-- Currently stored in Keychain: `GEMINI_API_KEY`

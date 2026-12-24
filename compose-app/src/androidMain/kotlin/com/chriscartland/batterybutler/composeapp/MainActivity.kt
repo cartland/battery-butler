@@ -57,16 +57,19 @@ class MainActivity : ComponentActivity() {
             App(component, shareHandler, fileSaver, fileLoader, secureClipboard, appRestarter, deviceImagePicker)
         }
 
-        // DEBUG: Register receiver for ADB control
+        // Debug builds only: the receiver is exported so ADB can reach it, which means any other
+        // app on the device can too.
         // adb shell am broadcast -a com.chriscartland.batterybutler.SET_DATA_MODE --es mode "GRPC_LOCAL"
-        debugDataModeReceiver = DebugDataModeReceiver(component.setDataModeUseCase, component.appScope)
-        val filter = IntentFilter(DebugDataModeReceiver.ACTION_SET_DATA_MODE)
-        ContextCompat.registerReceiver(
-            this,
-            debugDataModeReceiver,
-            filter,
-            ContextCompat.RECEIVER_EXPORTED,
-        )
+        if (BuildConfig.DEBUG) {
+            debugDataModeReceiver = DebugDataModeReceiver(component.setDataModeUseCase, component.appScope)
+            val filter = IntentFilter(DebugDataModeReceiver.ACTION_SET_DATA_MODE)
+            ContextCompat.registerReceiver(
+                this,
+                debugDataModeReceiver,
+                filter,
+                ContextCompat.RECEIVER_EXPORTED,
+            )
+        }
     }
 
     override fun onDestroy() {
