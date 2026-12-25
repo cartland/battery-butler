@@ -2,12 +2,34 @@ name: Release Android to Play Store
 
 # Triggers:
 # 1. Push a tag: git tag android/123 && git push origin android/123
-# 2. Manual retry: Actions → Run workflow → select existing android/N tag
+# 2. Dispatch on main with confirm_tag + confirm_sha, for a client that cannot push tags (a cloud
+#    agent session). Use `./scripts/release-android.sh --check --dispatch`, which prints the exact
+#    command. The `cut` job repeats the script's gates, pushes the tag, and dispatches this
+#    workflow again on that tag. (A tag pushed with GITHUB_TOKEN triggers no push workflow, but a
+#    workflow_dispatch made with it does run, so exactly one release run follows.)
+# 3. Manual retry: Actions → Run workflow → select existing android/N tag, inputs left empty
 on:
   workflow_dispatch:
+    inputs:
+      confirm_tag:
+        description: 'On main only: the next tag, e.g. android/83. Must equal the computed next tag.'
+        type: string
+        required: false
+      confirm_sha:
+        description: 'On main only: full SHA of the commit on main to release.'
+        type: string
+        required: false
+      confirm_rollback_from:
+        description: 'On main only, for a rollback: full SHA of the latest android/N tag.'
+        type: string
+        required: false
   push:
     tags:
       - 'android/[0-9]*'
+
+# release-android.sh finds the runs it triggered by this title and by the tag ref, because the
+# dispatch API returns no run id. Keep it in sync with scripts/lib/dispatch-android-release.sh.
+run-name: ${{ startsWith(github.ref, 'refs/tags/') && 'Release' || 'Cut' }} ${{ inputs.confirm_tag || github.ref_name }}
 
 # Safety limit to prevent accidentally exhausting version codes.
 # Change this value if you need higher version codes.
@@ -31,7 +53,49 @@ permissions:
   contents: read
 
 jobs:
+  cut:
+    if: ${{ github.event_name == 'workflow_dispatch' && !startsWith(github.ref, 'refs/tags/') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # One cut at a time. The confirm_tag check below refuses the loser of a race.
+    concurrency:
+      group: release-android-cut
+      cancel-in-progress: false
+    permissions:
+      contents: write # push the android/N tag
+      actions: write # start the release run on that tag
+      checks: read # release-android.sh's sentinel gate
+    steps:
+      - name: Refuse anything but main with explicit inputs
+        env:
+          CONFIRM_TAG: ${{ inputs.confirm_tag }}
+          CONFIRM_SHA: ${{ inputs.confirm_sha }}
+        run: |
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            echo "::error::Dispatch on main to cut a release, or on an existing android/N tag to retry one."
+            exit 1
+          fi
+          if [[ ! "$CONFIRM_TAG" =~ ^android/[0-9]+$ ]] || [[ ! "$CONFIRM_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::confirm_tag (android/N) and confirm_sha (40 characters) are required."
+            echo "::error::Run ./scripts/release-android.sh --check --dispatch for the exact values."
+            exit 1
+          fi
+
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0 # history and tags, for the on-main, rollback and next-tag checks
+
+      - name: Repeat the gates, cut the tag, start the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CONFIRM_TAG: ${{ inputs.confirm_tag }}
+          CONFIRM_SHA: ${{ inputs.confirm_sha }}
+          CONFIRM_ROLLBACK_FROM: ${{ inputs.confirm_rollback_from }}
+        run: ./scripts/lib/cut-android-release.sh
+
   verify-ci:
+    if: ${{ startsWith(github.ref, 'refs/tags/') }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -109,9 +173,13 @@ jobs:
           for JOB in "${SENTINEL_JOBS[@]}"; do
             # Take the LATEST COMPLETED check_run with this name. See the
             # NOTE above about API ordering — bare `| last` is buggy.
+            # A skipped run is no verdict, so it never masks one that executed
+            # (a later failure still does). Same rule as release-android.sh.
             CONCLUSION=$(echo "$CHECK_RUNS" | jq -r --arg job "$JOB" '
               [.[] | select(.name == $job) | select(.status == "completed")]
-                | sort_by(.completed_at) | last | .conclusion // "no_completed_run"
+                | sort_by(.completed_at)
+                | (map(select(.conclusion == "skipped" | not)) | last) // last
+                | .conclusion // "no_completed_run"
             ')
             if [ "$CONCLUSION" != "success" ]; then
               echo "::error::sentinel job '$JOB' on $TAG_SHA: conclusion='$CONCLUSION' (expected 'success')"
@@ -128,7 +196,7 @@ jobs:
             echo "::error::ran in development mode without slow jobs. Tag rejected."
             echo "::error::"
             echo "::error::Recovery: ensure .github/ci-mode.txt = 'release' on main, then run"
-            echo "::error::  gh workflow run \"Battery Butler CI\" --ref main"
+            echo "::error::  gh workflow run \"Battery Butler CI\" --ref main -f ci_mode=release"
             echo "::error::Wait for it to complete with all sentinel jobs success, then re-run this"
             echo "::error::release workflow (Actions → Run workflow → select tag $TAG)."
             exit 1

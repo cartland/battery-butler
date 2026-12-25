@@ -168,7 +168,9 @@ If any sentinel is not `success`, the gate refuses. This catches path-filter ski
 
 ```jq
 [.[] | select(.name == $job) | select(.status == "completed")]
-    | sort_by(.completed_at) | last | .conclusion // "no_completed_run"
+    | sort_by(.completed_at)
+    | (map(select(.conclusion == "skipped" | not)) | last) // last
+    | .conclusion // "no_completed_run"
 ```
 
 **Local `--check` mode is the canonical entry point** (PR #1200). It prints the per-sentinel-job conclusion plus a copy-paste-ready next command:
@@ -176,6 +178,8 @@ If any sentinel is not `success`, the gate refuses. This catches path-filter ski
 ```bash
 ./scripts/release-android.sh --check
 ```
+
+**Cloud sessions cannot push tags**, so they release with `--dispatch`: `release-android.yml` run on `main` has a `cut` job that repeats the script's gates, pushes the tag, and dispatches the workflow again on that tag. Start with `./scripts/release-android.sh --check --dispatch`. `scripts/test-release-android.sh` covers both halves offline and runs in `validation_workflows`.
 
 **Path-filter / dev-mode recovery**. If sentinels are skipped on the commit you want to release, ensure `.github/ci-mode.txt = release` on main, then dispatch CI manually. **You must pass `-f ci_mode=release`**: the `ci_mode` workflow_dispatch input defaults to `development` and *overrides* the committed `ci-mode.txt`, so a bare dispatch silently skips every build/instrumented/iOS sentinel (they show `skipped`, the run still concludes `success`).
 
@@ -299,15 +303,15 @@ Two traps worth naming, because both produced a confidently wrong conclusion in 
 
 **General rule for pinned dependencies**: if `build.gradle.kts` or `libs.versions.toml` has a `// Pinned to X` / `// Do not bump` comment, also add that dep to the dependabot ignore list — otherwise dependabot will propose the bump weekly and a slip-through is only a matter of time (especially in dev-mode CI where slow jobs are skipped on PRs).
 
-## Release Preflight: Two Ways `--check` Misleads
+## Release Preflight: A Green Aggregator Can Be Empty
 
-Both were hit while cutting `android/71` and `android/72` (2026-09-29/30). Both look like "CI is green" at the top level and are not.
+Hit while cutting `android/71` (2026-09-29).
 
-**1. A config-only commit produces a trivially green aggregator.** If a commit touches nothing in the `code` path filter (e.g. only `.github/dependabot.yml` or `TODO.md`), every real job is skipped and the `ci` aggregator still concludes `success` — over an empty set. `gh run view <id> --json conclusion` says `success` and means nothing was built or tested. Only the per-sentinel breakdown from `--check` shows it.
+**A config-only commit produces a trivially green aggregator.** If a commit touches nothing in the `code` path filter (e.g. only `.github/dependabot.yml` or `TODO.md`), every real job is skipped and the `ci` aggregator still concludes `success` — over an empty set. `gh run view <id> --json conclusion` says `success` and means nothing was built or tested. Only the per-sentinel breakdown from `--check` shows it.
 
-**2. A later run masks an earlier green one.** `--check` takes the newest check-run per job name. A commit can carry several runs, so a path-filtered push run finishing *after* a full dispatched run overwrites `success` with `skipped` for the jobs it skipped. See `bb-release-check-newest-checkrun` in TODO.md; confirm with `gh api "repos/<owner>/<repo>/commits/<sha>/check-runs?per_page=100"` and look for duplicate job names.
+A skipped run finishing *after* a full run used to mask its green sentinels too (`android/72`). Both gates now ignore a skipped run when one that executed exists; a later failure still counts.
 
-**The remedy for both is the same, and it is not an override flag**: dispatch a release-mode run so real results exist and are newest, then re-check.
+**The remedy is not an override flag**: dispatch a release-mode run so real results exist and are newest, then re-check.
 
 ```bash
 gh workflow run "Battery Butler CI" --ref main -f ci_mode=release

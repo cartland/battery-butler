@@ -98,6 +98,20 @@ if echo "$STRIPPED" | grep -qE '\bgit\s+tag\b'; then
   fi
 fi
 
+# --- 5b. Block the other ways to cut a release without release-android.sh's checks ---
+RELEASE_HINT="Use ./scripts/release-android.sh --check (add --dispatch from a cloud session)."
+if echo "$STRIPPED" | grep -qE '\bgit\s+push\b.*(refs/tags/|--tags\b|--follow-tags\b|--mirror\b|\bandroid/[0-9]+)'; then
+  deny "BLOCKED: Never push tags directly. $RELEASE_HINT"
+fi
+if echo "$STRIPPED" | grep -qE '\bgh\s+(workflow\s+run\b.*release-android|release\s+create\b)'; then
+  deny "BLOCKED: Never start a release directly. $RELEASE_HINT"
+fi
+# API paths are often quoted, so these look at the whole command.
+if echo "$COMMAND" | grep -qE '\bgh\s+api\b.*workflows/(release-android\.yml|[0-9]+)/dispatches' ||
+  echo "$COMMAND" | grep -qE '\bgh\s+api\b.*git/refs.*refs/tags/'; then
+  deny "BLOCKED: Never create tags or start a release through the API. $RELEASE_HINT"
+fi
+
 # --- 6. Block destructive git commands ---
 if echo "$STRIPPED" | grep -qE '\bgit\s+reset\s+--hard\b'; then
   deny "BLOCKED: git reset --hard discards commits. Use git stash or a backup branch."

@@ -393,6 +393,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Validate Workflows
         run: ./scripts/validate-workflows.sh
+      - name: Test the Android release script
+        run: ./scripts/test-release-android.sh
 
   validation_architecture:
     needs: changes

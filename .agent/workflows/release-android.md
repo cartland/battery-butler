@@ -16,47 +16,29 @@ Release the Android app to Play Store internal testing by creating a release tag
 > green sentinels, an internal-track release is pre-approved by the owner (see
 > `.agent/AGENTS.md` § Critical Rules 2). Override flags still need explicit confirmation.
 
-## Prerequisites
-
-- On `main` branch with a clean working tree
-- All CI checks passing on the commit being released
-- Keystore and Play Store credentials configured in GitHub secrets
-
 ## Steps
 
-1. Check current state:
+1. Print the state and the exact command to run next:
    ```bash
-   git fetch origin --tags
-   git tag -l 'android/*' --format='%(refname:short) %(objectname:short) %(creatordate:short)' | sort -t/ -k2 -n | tail -5
+   ./scripts/release-android.sh --check              # on main, from a client that can push tags
+   ./scripts/release-android.sh --check --dispatch   # from a cloud session, branch or worktree
    ```
+2. Run the command it prints, unchanged.
+3. Without `--dispatch`, watch the run: `gh run list --workflow=release-android.yml --limit 1`.
+   With `--dispatch`, the script waits and exits non-zero unless the upload succeeded.
 
-2. Run the release script:
-   ```bash
-   ./scripts/release-android.sh --confirm-release
-   ```
-
-   The script will:
-   - Find the highest existing `android/N` tag
-   - Create `android/N+1` on the current commit
-   - Push the tag to trigger the `release-android.yml` workflow
-
-   > **Note:** Do NOT use `--allow-tagged-commit` for normal releases. That flag is only for rollback scenarios where you intentionally re-tag an older commit. Without the flag, the script will warn and prompt if the commit already has a tag — which is the desired safety check.
-
-3. Monitor the release workflow:
-   ```bash
-   gh run list --workflow=release-android.yml --limit 1
-   ```
+Override flags, rollback and recovery are covered in `.claude/skills/release-android/SKILL.md`.
 
 ## What the Workflow Does
 
 The `release-android.yml` workflow (triggered by `android/*` tags):
-1. Builds the release APK/AAB with signing
-2. Uploads to Play Store internal testing track
-3. Creates a GitHub Release with the APK attached
+1. Checks that the sentinel CI jobs passed on the tagged commit
+2. Builds the signed release AAB
+3. Uploads it to the Play Store internal testing track
 
 ## Notes
 
 - Tags are sequential integers: `android/1`, `android/2`, `android/3`, etc.
-- The script refuses to run with uncommitted changes
+- Without `--dispatch`, the script refuses to run with uncommitted changes
 - If the commit already has an `android/*` tag, the script warns before creating a duplicate
 - Release notes for Play Store are generated separately via `/generate-mobile-release-notes`

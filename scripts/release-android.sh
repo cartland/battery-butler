@@ -32,6 +32,18 @@ cd "$(dirname "$0")/.."
 #       --confirm-hash <40-char-sha-of-target> \
 #       --confirm-rollback-from <40-char-sha-of-previous-latest>
 #
+# From a client that cannot push tags (a cloud agent session), or from any branch
+# or worktree: add --dispatch. It releases a commit on origin/main regardless of
+# what is checked out, and the tag is cut by GitHub Actions instead of this machine.
+#   ./scripts/release-android.sh --check --dispatch
+#   ./scripts/release-android.sh \
+#       --confirm-tag android/N \
+#       --confirm-hash <40-char-sha> \
+#       --dispatch
+#
+# Rollback with --dispatch (nothing to check out):
+#   ./scripts/release-android.sh --check --dispatch --confirm-hash android/M
+#
 # DESIGN PRINCIPLE
 #
 # Every override asks you to state a value from reality (a SHA, a tag).
@@ -66,6 +78,8 @@ CONFIRM_HASH=""
 CONFIRM_ROLLBACK_FROM=""
 CONFIRM_SKIPPED_JOBS=""
 DRY_RUN=false
+DISPATCH=false
+NO_WAIT=false
 
 show_help() {
     cat <<'EOF'
@@ -79,6 +93,12 @@ Modes:
   --check                   Print state + recommended next command, then exit
   --confirm-tag <tag>       Non-interactive release. Tag must match computed next tag.
   --dry-run                 Show what would happen without creating tags
+  --dispatch                Have GitHub Actions cut the tag instead of pushing it from
+                            here. Works from any branch and from cloud sessions, which
+                            cannot push tags. Combine with --check, or with
+                            --confirm-tag and --confirm-hash. Waits for the release
+                            and exits non-zero unless it succeeded.
+  --no-wait                 With --dispatch: exit once triggered, without waiting
 
 Override flags (all require a specific value from --check output):
   --confirm-hash <sha>              Release a specific commit (e.g. for rollback).
@@ -98,6 +118,7 @@ Help:
 Examples:
   ./scripts/release-android.sh --check
   ./scripts/release-android.sh --confirm-tag android/32
+  ./scripts/release-android.sh --check --dispatch
 EOF
 }
 
@@ -132,6 +153,14 @@ while [[ $# -gt 0 ]]; do
             DRY_RUN=true
             shift
             ;;
+        --dispatch)
+            DISPATCH=true
+            shift
+            ;;
+        --no-wait)
+            NO_WAIT=true
+            shift
+            ;;
         -h|--help)
             show_help
             exit 0
@@ -143,6 +172,29 @@ while [[ $# -gt 0 ]]; do
             ;;
     esac
 done
+
+# --dispatch hands the release to a runner that repeats every gate without overrides,
+# so refuse anything it cannot carry before doing any work.
+if [ "$DISPATCH" = true ]; then
+    if [ "$MODE" = "interactive" ]; then
+        echo -e "${RED}Error: --dispatch needs --check, or --confirm-tag with --confirm-hash.${RESET}"
+        exit 1
+    fi
+    if [ -n "$CONFIRM_SKIPPED_JOBS" ] || [ "$ALLOW_TAGGED_COMMIT" = true ]; then
+        echo -e "${RED}Error: --dispatch does not carry --confirm-skipped-jobs or --allow-tagged-commit.${RESET}"
+        echo "Releases that override a gate can only be cut from a terminal that can push tags."
+        exit 1
+    fi
+    if [ "$MODE" = "confirm" ] && [ -z "$CONFIRM_HASH" ]; then
+        echo -e "${RED}Error: --dispatch needs --confirm-hash, so the commit released is the one you checked.${RESET}"
+        echo "Run this to get the exact command:"
+        echo "  ./scripts/release-android.sh --check --dispatch"
+        exit 1
+    fi
+elif [ "$NO_WAIT" = true ]; then
+    echo -e "${RED}Error: --no-wait only applies to --dispatch.${RESET}"
+    exit 1
+fi
 
 # ============================================================
 # Compute state (used by both --check and release modes)
@@ -160,6 +212,14 @@ fi
 
 # Fetch tags
 git fetch origin --tags --quiet 2>/dev/null || git fetch origin --tags
+
+if [ "$DISPATCH" = true ]; then
+    git fetch origin --quiet '+refs/heads/main:refs/remotes/origin/main'
+    # Default to what is on main, not what happens to be checked out here.
+    if [ -z "$CONFIRM_HASH" ]; then
+        CONFIRM_HASH=$(git rev-parse origin/main)
+    fi
+fi
 
 # Highest existing version
 HIGHEST_VERSION=$(git tag -l 'android/[0-9]*' | \
@@ -182,7 +242,7 @@ NEW_TAG="android/$NEXT_VERSION"
 
 # Resolve target commit
 if [ -n "$CONFIRM_HASH" ]; then
-    TARGET_COMMIT=$(git rev-parse --verify "$CONFIRM_HASH" 2>/dev/null) || {
+    TARGET_COMMIT=$(git rev-parse --verify "${CONFIRM_HASH}^{commit}" 2>/dev/null) || {
         echo -e "${RED}Error: --confirm-hash '$CONFIRM_HASH' is not a valid git ref.${RESET}"
         exit 1
     }
@@ -204,8 +264,10 @@ else
 fi
 
 # CI state on target commit. Fetch all check_runs once; query each sentinel
-# from the result. Uses the same jq pattern as release-android.yml verify-ci
-# (latest COMPLETED run per name, by completed_at) — see bb-nmqn.
+# from the result. Uses the same jq pattern as release-android.yml verify-ci — see
+# bb-nmqn. It takes the latest COMPLETED run per name, ignoring skipped runs when a
+# run that really executed exists: a commit can carry several CI runs, and a later
+# path-filtered run says nothing about a job it skipped. A later FAILURE still wins.
 CI_AGGREGATOR_STATE="unknown"
 SENTINEL_RESULTS=()    # parallel array of "JOB:CONCLUSION"
 SENTINELS_ALL_SUCCESS="false"
@@ -228,7 +290,9 @@ if [ -n "$REPO" ]; then
         for JOB in "${SENTINEL_JOBS[@]}"; do
             CONCLUSION=$(echo "$CHECK_RUNS_RAW" | jq -r --arg job "$JOB" '
                 [.[] | select(.name == $job) | select(.status == "completed")]
-                    | sort_by(.completed_at) | last | .conclusion // "no_completed_run"
+                    | sort_by(.completed_at)
+                    | (map(select(.conclusion == "skipped" | not)) | last) // last
+                    | .conclusion // "no_completed_run"
             ')
             SENTINEL_RESULTS+=("${JOB}:${CONCLUSION}")
             if [ "$CONCLUSION" != "success" ]; then
@@ -242,7 +306,8 @@ if [ -n "$REPO" ]; then
 fi
 
 # Rollback detection: target commit is already tagged (not the latest),
-# usually because the user ran `git checkout android/M` on an older tag.
+# usually because the user ran `git checkout android/M` on an older tag, or it is
+# an untagged commit that the latest release already contains.
 EXISTING_TAGS_ON_TARGET=$(git tag -l 'android/[0-9]*' --points-at "$TARGET_COMMIT" 2>/dev/null | sort -t/ -k2 -n || true)
 IS_ROLLBACK="false"
 NEWEST_TAG_ON_TARGET=""
@@ -250,6 +315,31 @@ if [ -n "$EXISTING_TAGS_ON_TARGET" ]; then
     NEWEST_TAG_ON_TARGET=$(echo "$EXISTING_TAGS_ON_TARGET" | tail -1)
     if [ -n "$LATEST_TAG_SHA" ] && [ "$LATEST_TAG_SHA" != "(none)" ] && [ "$LATEST_TAG_SHA" != "(missing)" ] && [ "$TARGET_COMMIT" != "$LATEST_TAG_SHA" ]; then
         IS_ROLLBACK="true"
+    fi
+elif [ "$TARGET_COMMIT" != "$LATEST_TAG_SHA" ] &&
+    git merge-base --is-ancestor "$TARGET_COMMIT" "$LATEST_TAG_SHA" 2>/dev/null; then
+    IS_ROLLBACK="true"
+    NEWEST_TAG_ON_TARGET="no tag"
+fi
+
+# === Gates specific to --dispatch (also applied to --check --dispatch) ===
+if [ "$DISPATCH" = true ]; then
+    if ! git merge-base --is-ancestor "$TARGET_COMMIT" origin/main; then
+        echo -e "${RED}Error: $TARGET_COMMIT_SHORT is not on origin/main.${RESET}"
+        echo "--dispatch only releases commits that were merged to main."
+        exit 1
+    fi
+    if [ "$TARGET_COMMIT" = "$LATEST_TAG_SHA" ]; then
+        echo "Nothing to release: $TARGET_COMMIT_SHORT is already $LATEST_TAG, the latest release."
+        [ "$MODE" = "check" ] && exit 0
+        exit 1
+    fi
+    # The release itself runs the workflow file at the released commit.
+    if ! git show "$TARGET_COMMIT:.github/workflows/release-android.yml" 2>/dev/null |
+        grep -E '^  workflow_dispatch:' >/dev/null; then
+        echo -e "${RED}Error: release-android.yml at $TARGET_COMMIT_SHORT cannot be dispatched.${RESET}"
+        echo "Release this commit from a terminal that can push tags."
+        exit 1
     fi
 fi
 
@@ -313,8 +403,17 @@ if [ "$MODE" = "check" ]; then
         echo "  ./scripts/release-android.sh \\"
         echo "      --confirm-tag $NEW_TAG \\"
         echo "      --confirm-hash $TARGET_COMMIT \\"
-        echo "      --confirm-rollback-from $LATEST_TAG_SHA"
-        if [ "$CI_FETCH_OK" = "true" ] && [ "$SENTINELS_ALL_SUCCESS" != "true" ]; then
+        if [ "$DISPATCH" = true ]; then
+            echo "      --confirm-rollback-from $LATEST_TAG_SHA \\"
+            echo "      --dispatch"
+            if [ "$SENTINELS_ALL_SUCCESS" != "true" ]; then
+                echo ""
+                echo -e "${YELLOW}It will be refused as things stand: the sentinel jobs above are not all 'success'.${RESET}"
+            fi
+        else
+            echo "      --confirm-rollback-from $LATEST_TAG_SHA"
+        fi
+        if [ "$DISPATCH" = false ] && [ "$CI_FETCH_OK" = "true" ] && [ "$SENTINELS_ALL_SUCCESS" != "true" ]; then
             echo "      --confirm-skipped-jobs $TARGET_COMMIT"
         fi
         echo ""
@@ -322,7 +421,7 @@ if [ "$MODE" = "check" ]; then
         echo -e "${RED}Cannot release: working tree has uncommitted changes.${RESET}"
         echo "Commit or stash, then re-run --check."
         echo ""
-    elif [ "$IS_DETACHED" = "true" ] && [ "$IS_ROLLBACK" != "true" ]; then
+    elif [ "$DISPATCH" = false ] && [ "$IS_DETACHED" = "true" ] && [ "$IS_ROLLBACK" != "true" ]; then
         echo -e "${YELLOW}Detached HEAD without a matching prior tag.${RESET}"
         echo "Either checkout main, or pass --confirm-hash explicitly:"
         echo ""
@@ -330,11 +429,17 @@ if [ "$MODE" = "check" ]; then
         echo "      --confirm-tag $NEW_TAG \\"
         echo "      --confirm-hash $TARGET_COMMIT"
         echo ""
-    elif [ "$CURRENT_BRANCH" != "main" ] && [ "$IS_DETACHED" = "false" ]; then
+    elif [ "$DISPATCH" = false ] && [ "$CURRENT_BRANCH" != "main" ] && [ "$IS_DETACHED" = "false" ]; then
         echo -e "${YELLOW}Not on main (currently '$CURRENT_BRANCH').${RESET}"
-        echo "If this is intentional:"
+        echo "To release what is on main without checking it out:"
         echo ""
-        echo "  ./scripts/release-android.sh --confirm-hash $TARGET_COMMIT"
+        echo "  ./scripts/release-android.sh --check --dispatch"
+        echo ""
+        echo "To release this branch's commit on purpose:"
+        echo ""
+        echo "  ./scripts/release-android.sh \\"
+        echo "      --confirm-tag $NEW_TAG \\"
+        echo "      --confirm-hash $TARGET_COMMIT"
         echo ""
     elif [ "$CI_FETCH_OK" != "true" ]; then
         echo -e "${YELLOW}CI has not produced check_runs for this commit yet.${RESET}"
@@ -353,11 +458,21 @@ if [ "$MODE" = "check" ]; then
         echo "  gh workflow run \"Battery Butler CI\" --ref main -f ci_mode=release"
         echo "  ./scripts/release-android.sh --check"
         echo ""
-        echo "Emergency override (use only if you have manually verified the build):"
+        if [ "$DISPATCH" = false ]; then
+            echo "Emergency override (use only if you have manually verified the build):"
+            echo ""
+            echo "  ./scripts/release-android.sh \\"
+            echo "      --confirm-tag $NEW_TAG \\"
+            echo "      --confirm-skipped-jobs $TARGET_COMMIT"
+            echo ""
+        fi
+    elif [ "$DISPATCH" = true ]; then
+        echo "Copy and run this command to release:"
         echo ""
         echo "  ./scripts/release-android.sh \\"
         echo "      --confirm-tag $NEW_TAG \\"
-        echo "      --confirm-skipped-jobs $TARGET_COMMIT"
+        echo "      --confirm-hash $TARGET_COMMIT \\"
+        echo "      --dispatch"
         echo ""
     else
         echo "Copy and run this command to release:"
@@ -491,7 +606,7 @@ else
     echo ""
     echo "This usually means CI was path-filtered or ran in development mode."
     echo "Re-run CI in release mode and try again:"
-    echo "  gh workflow run \"Battery Butler CI\" --ref main"
+    echo "  gh workflow run \"Battery Butler CI\" --ref main -f ci_mode=release"
     echo "Run --check for the full recovery flow."
     exit 1
 fi
@@ -553,9 +668,21 @@ fi
 if [ "$DRY_RUN" = true ]; then
     echo -e "${YELLOW}=== Dry Run ===${RESET}"
     echo "Would create tag $NEW_TAG on commit $TARGET_COMMIT_SHORT"
-    echo "Would push tag to origin"
+    if [ "$DISPATCH" = true ]; then
+        echo "Would dispatch release-android.yml to cut and release it"
+    else
+        echo "Would push tag to origin"
+    fi
     echo "No tags were created or pushed."
     exit 0
+fi
+
+# === Dispatch: GitHub Actions repeats the gates, cuts the tag and releases it ===
+if [ "$DISPATCH" = true ]; then
+    # shellcheck source=scripts/lib/dispatch-android-release.sh
+    . scripts/lib/dispatch-android-release.sh
+    dispatch_android_release
+    exit $?
 fi
 
 # === Create and push tag ===
@@ -574,5 +701,8 @@ else
     echo -e "${RED}Error: Failed to push tag.${RESET}"
     echo "Removing local tag..."
     git tag -d "$NEW_TAG"
+    echo ""
+    echo "If this client is not allowed to push tags (a cloud session), use:"
+    echo "  ./scripts/release-android.sh --check --dispatch"
     exit 1
 fi

@@ -54,6 +54,10 @@ Regardless of the role, the agent remains a tool, and the user retains ultimate 
         (observed 2026-07-04, `--allow-tagged-commit` during the `bb-gsi-sha1`
         config-only re-release). This is a legitimate pattern (see the
         `release-android` skill), just never a unilateral one.
+    *   **Releasing from a cloud session, branch or worktree: use `--dispatch`.**
+        `./scripts/release-android.sh --check --dispatch` targets `origin/main` whatever is
+        checked out, and GitHub Actions cuts the tag, which cloud sessions cannot push. The
+        same approval rules apply. The next rule is only for releasing without `--dispatch`.
     *   **Releasing from a worktree: point `--check` at the real target commit first.**
         `--check` resolves the target from **`HEAD`**, not from `main`. A worktree
         cannot check out `main` (the primary checkout holds it), so `HEAD` is
