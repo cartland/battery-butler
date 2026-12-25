@@ -56,7 +56,7 @@ class FirebaseIdTokenProviderTest {
 
     /**
      * `signInWithIdp`'s `localId` is the **Firebase uid** — the id the Labs backend authorizes
-     * and attributes writes with (e.g. device-image `uploadedByUid`). The sign-in result must
+     * and attributes writes with. The sign-in result must
      * surface it (plus the account email) so the auth repository can key [com.chriscartland
      * .batterybutler.domain.model.User.id] on it instead of the Google profile email.
      */

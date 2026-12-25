@@ -239,7 +239,7 @@ android {
         // Enable with -PuseLabsSigning (the committed compose-app/labs-debug.keystore is used with
         // no further config), or point -PLABS_ANDROID_KEYSTORE_PATH=<abs-path> at a different key.
         // The committed key is a public-by-design debug identity: passwords are baked-in test values
-        // and the Labs backend authorizes per-account via its `access` allowlist, not by signing key.
+        // and the Labs backend authorizes per-account, not by signing key.
         // Never used for release/CI.
         getByName("debug") {
             val labsStorePath = findProperty("LABS_ANDROID_KEYSTORE_PATH") as? String

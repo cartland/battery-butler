@@ -8,7 +8,7 @@ import kotlin.test.assertEquals
 /**
  * [labsUserFrom] keys the signed-in Labs [com.chriscartland.batterybutler.domain.model.User] on
  * the **Firebase uid** the token exchange minted (`signInWithIdp`'s `localId`) — the id the Labs
- * backend authorizes and attributes writes with (e.g. device-image `uploadedByUid`). The Google
+ * backend authorizes and attributes writes with. The Google
  * profile email, the previous id, is only the last-resort fallback for a wire response that
  * omitted the uid.
  */

@@ -7,10 +7,9 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * Pins the REST sync wire contract on the client side. The mirror on the backend is
- * `services/labs-backend/test/batteryButlerWireContract.test.ts`. A change to a field name,
- * the field set, or a proto3 default must update BOTH — that is the point of pinning it on
- * each side. See [SyncDto] (the "defensive boundary" doc) for why.
+ * Pins the REST sync wire contract on the client side. The backend pins a mirror of it. A change
+ * to a field name, the field set, or a proto3 default must update BOTH — that is the point of
+ * pinning it on each side. See [SyncDto] (the "defensive boundary" doc) for why.
  */
 class SyncWireContractTest {
     // Producer config: emit the canonical shape (every field present) so a push is unambiguous.
