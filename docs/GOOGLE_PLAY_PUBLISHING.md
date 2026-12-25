@@ -123,7 +123,7 @@ A Google Play service account JSON key for API access.
 Your real Firebase `google-services.json`, encoded as Base64. **Optional**: it
 lets Crashlytics deliver crash reports. Cloud AI chat does **not** use it — the
 assistant is relayed through the Labs backend, which holds the Gemini key
-(`LabsCloudAiEngine`; labs-backend `POST /v1/battery-butler/ai/generate`).
+(`LabsCloudAiEngine`).
 
 `compose-app/google-services.json` is committed as a **mock** (`project_id`
 `mock-project-id`) so the repo builds without credentials. The release workflows

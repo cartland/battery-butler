@@ -200,10 +200,8 @@ NOT the same format as the app's own Settings → Export Data backup file (that'
 `BackupDto`'s wrapped `{"data": {...}}` shape with ISO date strings; see Data
 Export / Import below). Passing an export file to `push` silently no-ops (every
 field defaults to empty) rather than erroring — see `bb-cli-backup-import` in
-`TODO.md`. Also: writes to `--env prod` require an `editors` scope enforced by the
-Labs backend itself (a separate service, not in this repo) — a `HTTP 403 requires
-scope 'editors'` means the account needs that granted on the backend's admin side,
-not a client-side bug.
+`TODO.md`. Also: `push` needs an account with write access in the target
+environment — an `HTTP 403` means the account lacks it, not a client-side bug.
 
 ### UI Theme Constants
 

@@ -98,7 +98,7 @@ dev-mode PRs skip `build_android`.
 
 **Found 2026-08-04** during the Labs prod data restore: a device that already had a row cached kept
 showing it indefinitely after a server-side delete. `applyRemoteUpdate` ignored what a snapshot says
-by omission. It mattered more once Labs gained a web client that can delete.
+by omission. It matters whenever something other than this phone deletes a device.
 
 **Fix**: three-way, not the "delete whatever is absent" this entry first proposed. Pushes are
 fire-and-forget with no retry, so a row whose push failed is absent from every later snapshot, and
@@ -184,11 +184,9 @@ navigation.
 
 **Live user report (2026-07-21), after android/53 (bb-dimg-reliability + the stuck-spinner fix,
 PR #1371) was released**: "the upload indicator stops but images still do not appear in the app."
-Confirmed via the same backend-log-access process that cracked the two earlier bugs this
-session: PUT succeeds, bytes land in the prod GCS bucket, the Firestore metadata doc has the
-correct `imageEtag`, and a subsequent `POST /sync` even carries that etag back — server side is
-fully correct. On the client, no error text was visible and no logcat access was available for
-this report, so the ruling-out had to happen by code audit rather than a captured stack trace.
+Confirmed that the server side is fully correct: the PUT succeeds, the image is stored, and later
+responses carry the right `imageEtag`. On the client, no error text was visible and no logcat
+access was available for this report, so the ruling-out had to happen by code audit rather than a captured stack trace.
 
 **Root cause found**: `UploadDeviceImageUseCase.applyImageEtag()` (and the equivalent in
 `DeleteDeviceImageUseCase`) called `deviceRepository.updateDevice(...)` — which returns
@@ -527,7 +525,7 @@ through Kermit at all — only Kotlin-side logged errors would).
 
 **Status (2026-07-19): workstreams A–F implemented AND live-verified end-to-end against
 Labs staging; branch `device-images-a`, draft PR #1359 ready for review/merge.** On an
-Android emulator signed in as `chriscartlanddemo@gmail.com` in Staging mode: picked a
+Android emulator signed in with a demo account in Staging mode: picked a
 real image via the Android Photo Picker → normalized → uploaded (HTTP 200, real etag
 returned) → displayed correctly on Edit Device, Device Detail, and the device list →
 removed cleanly (buttons revert, avatar reverts to the fallback icon). Root-caused two
@@ -559,7 +557,7 @@ local reads, not a correctness issue).
 
 **Reliability fix (2026-07-20)** — user-reported after android/51: on real Labs staging,
 picking a photo showed no loading state, no error, and no image after the pick, even
-though the server logs confirmed the upload `PUT` genuinely succeeded (twice). Root
+though the upload `PUT` had genuinely succeeded (twice). Root
 cause: `EditDeviceViewModel.uploadPhoto()`/`removePhoto()` ran the upload/delete *and*
 the follow-up local write of the device's `imageEtag` entirely inside `viewModelScope`.
 With zero visual feedback during the upload, the natural next move is to tap Save or
@@ -722,20 +720,17 @@ documented in `.agent/AGENTS.md`).
 
 The REST sync contract (`data-network/.../rest/SyncDto.kt`, PR #1272) is pinned two
 ways today: per-side field tests (`SyncWireContractTest`) and a byte-shared golden
-fixture (`SyncGoldenFixtureTest`, mirrored by the Labs backend's
-`test/fixtures/battery-butler/` golden JSON). Together those catch a *transcription*
+fixture (`SyncGoldenFixtureTest`, mirrored on the backend side). Together those catch a *transcription*
 mismatch — but NOT future cross-repo *drift*: the two repos hold separate copies of
 the fixture, and nothing fails CI if one is edited and the other isn't.
 
 The hard guard is a live integration test exercising the real round-trip: client
 builds a push → `POST /v1/battery-butler/sync` → `GET /sync` → assert the snapshot
 matches. Add it once the `RestRemoteDataSource` lands (the follow-up PR) AND the Labs
-auth credentials are set up (see the Labs backend's `BATTERY-BUTLER.md` → "Owner
-setup: desktop client auth"). Gated on both.
+auth credentials are set up (`bb-labs-owner`). Gated on both.
 
 Until then: **edit the golden fixtures in lockstep** across both repos on any contract
-change. (An emulator-backed producer test on the Labs side is a separate, no-creds
-option tracked there.)
+change.
 
 ### bb-labs-signin — Trigger the Labs sign-in (FirebaseIdTokenProvider.signInWithGoogle) — credential-gated
 
@@ -751,11 +746,10 @@ bb-labs-owner.
 ### bb-labs-owner — Owner setup: Labs OAuth client + Firebase Web API key + ORG_GRADLE_PROJECT_LABS_* secrets
 
 For Labs REST sync to authenticate, the owner must: (1) create the Labs OAuth client (or whitelist
-battery-butler's existing client) and obtain the Labs Firebase **Web API key** — see the Labs
-backend's `BATTERY-BUTLER.md` → "Owner setup: desktop client auth"; (2) set
+battery-butler's existing client) and obtain the Labs Firebase **Web API key**; (2) set
 `ORG_GRADLE_PROJECT_LABS_FIREBASE_API_KEY` / `LABS_STAGING_URL` / `LABS_PROD_URL` (GitHub Actions
 secrets and/or `local.properties`), which data-network's `BuildConfig` consumes (#1286); (3) grant
-the user access on the Labs backend (`grant-access` by email). Unblocks bb-labs-signin and bb-syncit.
+the user access on the Labs backend. Unblocks bb-labs-signin and bb-syncit.
 
 ### bb-ondevice-ai-warmup-verify — Confirm `warmup()` actually fixes the on-device AI `INFERENCE_ERROR` on real hardware
 
@@ -1003,17 +997,12 @@ the `BackupContainer` shape and maps each DTO to its Wire equivalent (mirroring
 (b) at minimum, make `push` reject/error on an unrecognized top-level shape instead
 of silently defaulting to empty. (a) is more useful; (b) is the safety-net minimum.
 
-### bb-labs-scope-editors — Document/handle the Labs backend's `editors` scope requirement for prod writes
+### bb-labs-scope-editors — `:cli push` needs an account with write access
 
-**Found 2026-07-06**: `POST /v1/battery-butler/sync` against Labs **prod**
-(`cartland-labs`) rejected an authenticated write with `HTTP 403
-{"error":{"code":"forbidden","message":"requires scope 'editors'"}}` even though
-the identical request against **staging** succeeded for the same user. This is
-authorization enforced by the Labs backend itself (a separate service, not in this
-repo) — granting the account `editors` on the backend's admin side resolved it.
-Noted in README's Labs CLI section so a future `cli push`/restore against prod
-isn't blocked by a mystery 403. No repo-side code change identified yet; revisit
-if the backend's admin/scope-granting process itself needs documenting here.
+**Found 2026-07-06**: a signed-in account without write access gets `HTTP 403` from
+`POST /v1/battery-butler/sync`. Access is granted by the project maintainer, not in this
+repo. Noted in README's Labs CLI section so a future `cli push`/restore isn't blocked by
+a mystery 403. No repo-side code change identified yet.
 
 ### bb-screenshot-flake — Intermittent pixel-level screenshot test flakiness unrelated to actual UI changes
 
@@ -1169,8 +1158,7 @@ Related: bb-k4sk (Kotlin/SKIE version coupling), `.agent/ios.md` (Option A patte
 ### bb-crashlytics — Add Firebase Crashlytics (Android) — DONE 2026-07-21
 
 Prompted directly by the stuck-spinner bug (android/52 → android/53): the app had **no crash
-reporting at all** — the only reason that bug was found was a user with direct Labs-backend log
-access; the client itself gave no signal anything had gone wrong. Confirmed before starting: no
+reporting at all** — the client itself gave no signal anything had gone wrong. Confirmed before starting: no
 Crashlytics/Sentry/Bugsnag dependency anywhere, and `compose-app/google-services.json` is a
 **mock** file (`mock-project-id`, fake API key) — there is no real Firebase project for the app
 itself (separate from the Labs backend's own Firebase project used only for sign-in).
@@ -1464,26 +1452,19 @@ silently swallowing the real exception, and Settings only showed a generic bucke
 message. PR #1312 (android/36) added logging and switched Settings to show `error.cause`
 instead — the next repro surfaced the real error: `[28444] Developer console is not set
 up correctly`. Root cause: `LABS_PROD_GOOGLE_OAUTH_CLIENT_ID` (GitHub Actions variable,
-wired into `release-android.yml`) held the **wrong** Web client ID —
-`247996361369-88u7lkclu151dp0psg4gprnv5dvglu0b...`, actually Labs **staging**'s client ID,
-apparently copy-pasted into prod's slot by mistake. Prod's real client ID (Firebase
-Console → `cartland-labs` → Authentication → Sign-in method → Google → Web SDK
-configuration) is `604157815175-a5t5fec1mqlo4u44skoa9rmfeb72bvts...`. Updated the
-variable and released android/37; confirmed working on a Play-Store-installed build.
+wired into `release-android.yml`) held the **wrong** Web client ID, apparently copy-pasted
+from another environment. Corrected the variable and released android/37; confirmed working
+on a Play-Store-installed build.
 (The Play App Signing vs upload-keystore SHA-1 theory from the initial write-up was a
 red herring — both were already registered correctly.) The product goal is for one
 production APK to sign in against **either** Labs backend, but Google only lets one
 (package name + signing certificate) pair be verified as an Android OAuth client under
 one Google Cloud project globally — so only prod's project can own Credential Manager
 verification for the Play-distributed app. First attempt to share prod's client ID for
-staging too failed at the token exchange (`signInWithIdp HTTP 400` — Firebase Auth's
-built-in Google provider only trusts audiences registered under that same project).
-Fix: **Identity Platform** (the advanced admin surface behind Firebase Auth) has an
-"Allowed client IDs" list on the Google provider config, for exactly this — added
-prod's Web client ID there under `cartland-labs-staging`'s project (`console.cloud.google.com`
-→ staging project → Identity Platform → Providers → Google → Allowed client IDs → Add),
-then pointed `LABS_STAGING_GOOGLE_OAUTH_CLIENT_ID` at prod's client ID too (android/38).
-Confirmed both Labs prod and Labs staging sign-in work from the same production build.
+staging too failed at the token exchange (`signInWithIdp HTTP 400`) until the staging
+backend was configured to accept it; `LABS_STAGING_GOOGLE_OAUTH_CLIENT_ID` then pointed at
+prod's client ID too (android/38). Confirmed both Labs prod and Labs staging sign-in work
+from the same production build.
 
 ### bb-iosv — Fix build_ios_native (CONFIGURATION_BUILD_DIR broke SwiftPM) — DONE 2026-06-28 (PR #1270)
 `build_ios_native` was red on `main` from the migration (#1250). Root cause: the job set

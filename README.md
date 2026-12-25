@@ -362,7 +362,7 @@ A JVM command-line tool for talking to the Labs REST backend directly, without t
 *   Push a sync payload: `./gradlew :cli:run --args="push --env staging --token <labs-id-token> <path-to-payload.json>"`
 *   The token is a short-lived (~1hr) Labs Firebase ID token. Grab a live one from the app: **Settings → Advanced → Copy Labs ID Token** (visible when signed in to a Labs data mode), or set it via the `BB_LABS_ID_TOKEN` env var instead of `--token`.
 *   **`push`'s payload must already be in wire format** (flat `{"deviceTypes":[...],"devices":[...],"events":[...],"deletedDeviceTypeIds":[...],...}`, matching `SyncPushRequestWire`) — it is **not** the same shape as the app's own Settings → Export Data backup file (which wraps the data in `{"data":{...}}` with different field names/types, e.g. ISO date strings instead of epoch-ms). Feeding an export file to `push` directly doesn't error; every field just defaults to empty/zero, silently pushing nothing. Converting one format to the other currently requires a one-off script (see `bb-cli-backup-import` in `TODO.md`).
-*   **Writes to prod (`--env prod`) require an `editors` scope/role** enforced by the Labs backend itself (observed 2026-07-06: identical staging/prod requests, prod returned `HTTP 403 {"error":{"code":"forbidden","message":"requires scope 'editors'"}}` while staging succeeded). This is backend-side authorization outside this repo — if you hit that error, the account needs `editors` granted on the Labs backend's admin side first.
+*   **`push` needs an account with write access** in the environment you target. If it returns `HTTP 403`, the account can sign in but not write; ask the project maintainer for write access.
 *   Deploy to AWS: Push to main auto-deploys to dev. See `server/README.md` for multi-environment deployment (dev/staging/prod).
 
 ## 🔑 AI Configuration (Optional)
@@ -408,53 +408,26 @@ adding a new fingerprint before retesting.
 
 ## 🔐 Labs Multi-Environment OAuth Configuration
 
-Battery Butler's Labs backend integration (`DataMode.LabsStaging` /
-`DataMode.LabsProd`) has two separate backend environments — `cartland-labs`
-(prod) and `cartland-labs-staging` — each its own Firebase / Google Cloud project.
-But there is only **one** Android app: one package name, one set of signing
-certificates, switching between the two backends via a Settings dropdown at runtime,
-not via separate installs.
+Battery Butler can sync with two Labs environments, staging and prod
+(`DataMode.LabsStaging` / `DataMode.LabsProd`). There is only **one** Android app: one
+package name and one set of signing certificates, switching between environments in
+Settings at runtime, not via separate installs.
 
-### The constraint
+Google allows a given **(package name, signing certificate)** pair to belong to an
+**Android** OAuth client in only one Google Cloud project. So both environments sign in
+with the **same** Web client ID: `LABS_PROD_GOOGLE_OAUTH_CLIENT_ID` and
+`LABS_STAGING_GOOGLE_OAUTH_CLIENT_ID` hold the same value. The Firebase Web API key and
+the URL are still per environment.
 
-Google only allows a given **(package name, signing certificate)** pair to be
-verified as an **Android**-type OAuth client under a single Google Cloud project —
-globally, not per-project. Since both Labs modes run inside the identical installed
-APK, only **one** of the two projects can ever own Credential Manager's verification
-of this app. Attempting to register the same package + SHA-1 under a second project
-fails with an "already associated" error in Cloud Console.
-
-### The setup (as configured today)
-
-1. **Prod owns the Android OAuth client.** Under the `cartland-labs` (prod) Google
-   Cloud project, the Android OAuth client for `com.chriscartland.batterybutler` has
-   *both* the CI upload keystore's SHA-1 and the Play App Signing SHA-1 registered
-   (see the Play Store SHA-1 note above).
-2. **Both environments request tokens as prod.** The `LABS_PROD_GOOGLE_OAUTH_CLIENT_ID`
-   *and* `LABS_STAGING_GOOGLE_OAUTH_CLIENT_ID` GitHub Actions **variables** (Settings →
-   Secrets and variables → Actions → **Variables** tab — these are plain variables,
-   not secrets, since a Web client ID is baked into the public APK anyway) are both
-   set to **prod's** Web client ID. So `GoogleSignInBridge.signInWithClient()` always
-   authenticates against prod's project via Credential Manager, regardless of which
-   Labs mode is selected in Settings.
-3. **Staging's backend trusts prod's client ID as a foreign audience.** By default,
-   Firebase Auth's built-in Google provider only accepts ID tokens whose audience is
-   a client registered under that *same* project — so staging would otherwise reject
-   a token minted for prod's client ID with `signInWithIdp HTTP 400`. The fix: Google
-   Cloud Console → `cartland-labs-staging` project → **Identity Platform** → Providers
-   → **Google** → **Allowed client IDs** → Add → paste prod's Web client ID. This is
-   the one console setting that lets a project explicitly trust an external client ID.
-
-### If you ever need to redo this
-
-- Find each project's real Web client ID: Firebase Console → select the project →
-  Authentication → Sign-in method → Google → expand "Web SDK configuration."
-- Read/write the GitHub variables directly (they aren't masked):
-  `gh variable list` / `gh variable set LABS_PROD_GOOGLE_OAUTH_CLIENT_ID --body "..."`.
-- A build-time-only variable change still needs a new tagged release for
-  `BuildConfig` to pick it up — an app already installed from an older release won't
-  see the new value until updated.
-- Full incident history and diagnosis path: `TODO.md` → Done → `bb-gsi-sha1`.
+- These are GitHub Actions **variables**, not secrets, because they ship in the public
+  APK anyway. Read or write them with `gh variable list` /
+  `gh variable set LABS_PROD_GOOGLE_OAUTH_CLIENT_ID --body "..."`.
+- Changing a variable needs a new tagged release for `BuildConfig` to pick it up. An app
+  already installed from an older release won't see the new value until updated.
+- If sign-in works in one environment and fails with `signInWithIdp HTTP 400` in the
+  other, the backend isn't accepting the shared client ID. That is backend
+  configuration, so ask the project maintainer.
+- Client-side diagnosis history: `TODO.md` → Done → `bb-gsi-sha1`.
 
 ## 🤝 Contributing
 

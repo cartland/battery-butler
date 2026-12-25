@@ -82,10 +82,9 @@ door / Settings card).
 
 **The signed-in `User.id` is the Firebase uid.** The token exchange surfaces
 `signInWithIdp`'s `localId` + `email` as `LabsSignInIdentity`, and the repository keys the
-believed user on that uid (`labsUserFrom`) — the id the backend authorizes and attributes writes
-with (e.g. device-image `uploadedByUid`) — falling back to the old email-shaped derivation only
-if the wire response omitted the uid. Installs from before this change persist an email-shaped id
-in `LabsSessionStorage`; that value is display-time only and the next successful sign-in
+believed user on that uid (`labsUserFrom`) — the id the backend knows the user by — falling
+back to the old email-shaped derivation only if the wire response omitted the uid. Installs from
+before this change persist an email-shaped id in `LabsSessionStorage`; that value is display-time only and the next successful sign-in
 overwrites it (no migration). Nothing client-side keys data off `User.id`: env partitioning uses
 the Firebase API key, local-DB isolation uses the `DataMode` identity.
 
@@ -171,17 +170,16 @@ navigation tore down mid-flight — the documented #1379 residual); its outcome 
 
 ## 6. Decision record: on-device Firebase refresh token, not the `__session` cookie
 
-The cartland-labs server supports two session models: the Firebase **refresh-token** flow this
-app uses (client holds a long-lived refresh token; every request carries a short-lived ID token
-the server verifies), and the **server-managed `__session` cookie** the labs web portal and the
-cartland-labs mobile app use (sign-in mints a ≤14-day server session; nothing token-shaped on the
-device).
+Two session models were considered: the Firebase **refresh-token** flow this app uses (client
+holds a long-lived refresh token; every request carries a short-lived ID token the server
+verifies), and a **server-managed `__session` cookie** (sign-in mints a time-limited server
+session; nothing token-shaped on the device).
 
 Battery-butler deliberately keeps the **refresh-token model**:
 
 1. **iOS has no silent re-auth path.** The iOS Google sign-in is a hand-rolled
-   `ASWebAuthenticationSession` PKCE flow — it *always* shows UI. When a ≤14-day cookie expired,
-   iOS users would get a visible re-auth prompt every two weeks, forever.
+   `ASWebAuthenticationSession` PKCE flow — it *always* shows UI. Each time a cookie expired,
+   iOS users would get a visible re-auth prompt.
 2. **Android's silent re-auth was removed.** Credential Manager's "silent" sign-in is the same
    `getCredential` call as the picker and can surface OS UI on any process restart; it was
    throttled and then removed (#1350, `bb-silent-reauth-cooldown`). So Android would pay the same
@@ -192,7 +190,7 @@ Battery-butler deliberately keeps the **refresh-token model**:
 
 Cost of this choice: a long-lived credential lives on the device (mitigated: never logged, per-env
 storage, cleared on sign-out and on any authoritative rejection) and the client owns refresh
-machinery (#1382). The labs server accepts both models, so this stays **revisitable** — if both
+machinery (#1382). This stays **revisitable** — if both
 platforms ever gain genuinely-silent re-auth, the cookie model removes all client token handling.
 
 ## 7. Defect inventory → which PR fixed what
