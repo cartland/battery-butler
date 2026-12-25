@@ -316,8 +316,8 @@ class DefaultLabsAuthRepository(
  * Builds the signed-in [User] from a successful Labs token exchange.
  *
  * [User.id] is the **Firebase uid** ([LabsSignInIdentity.firebaseUid], `signInWithIdp`'s
- * `localId`) — the id the Labs backend actually authorizes and attributes writes with (e.g.
- * device-image `uploadedByUid`), not the Google profile email the previous derivation used. The
+ * `localId`) — the id the Labs backend actually authorizes and attributes writes with,
+ * not the Google profile email the previous derivation used. The
  * email/token-prefix fallbacks only fire if the wire response omitted the uid (lenient-consumer
  * defaults). Existing installs may still hold an email-shaped id in the persisted believed user;
  * that value is display-time only and is overwritten by the next successful sign-in — no

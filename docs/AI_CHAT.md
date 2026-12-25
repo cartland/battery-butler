@@ -73,9 +73,8 @@ and sends it in the system instruction, never into the conversation.
 ## Where the model runs
 
 The cloud engine relays through the Labs backend (`POST /v1/battery-butler/ai/generate`), which holds
-the key and picks the model; the app owns the prompt, the tools and the conversation. See the labs
-repo's `services/labs-backend/docs/BATTERY-BUTLER.md`. The on-device engine has no conversation and
-runs at most one tool per message, through the same gate.
+the key and picks the model; the app owns the prompt, the tools and the conversation. The on-device
+engine has no conversation and runs at most one tool per message, through the same gate.
 
 ## Known limits
 

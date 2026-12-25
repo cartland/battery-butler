@@ -7,15 +7,14 @@ import kotlin.test.assertEquals
 
 /**
  * Golden-fixture cross-check. The JSON below is byte-for-byte the SAME canonical wire example
- * the Labs backend pins on its side (the `.golden.json` files under
- * `services/labs-backend/test/fixtures/battery-butler/`).
+ * the Labs backend pins on its side.
  *
- * labs asserts "the producer emits exactly this canonical shape"; this test asserts "the client
+ * The backend asserts "the producer emits exactly this canonical shape"; this test asserts "the client
  * parses exactly this into fully-populated DTOs with these values, and re-emits the same shape".
- * Composed, the two verify the client parses what labs emits — WITHOUT a live call — catching a
+ * Composed, the two verify the client parses what the backend emits — WITHOUT a live call — catching a
  * transcription mismatch the per-side field pins in [SyncWireContractTest] cannot (both sides can
  * be green while disagreeing). The remaining cross-repo *drift* guard is the live integration test
- * (a follow-up). **EDIT IN LOCKSTEP with the labs fixtures.**
+ * (a follow-up). **EDIT IN LOCKSTEP with the backend fixtures.**
  */
 class SyncGoldenFixtureTest {
     private val canonical = Json { encodeDefaults = true }
@@ -83,7 +82,7 @@ class SyncGoldenFixtureTest {
     }
 
     private companion object {
-        // Byte-shared with: services/labs-backend/test/fixtures/battery-butler/sync-snapshot.golden.json
+        // Byte-shared with the backend's snapshot fixture.
         val SNAPSHOT_GOLDEN =
             """
             {
@@ -120,7 +119,7 @@ class SyncGoldenFixtureTest {
             }
             """.trimIndent()
 
-        // Byte-shared with: services/labs-backend/test/fixtures/battery-butler/sync-push-request.golden.json
+        // Byte-shared with the backend's push-request fixture.
         val PUSH_REQUEST_GOLDEN =
             """
             {
