@@ -748,8 +748,10 @@ ruby ios-app-swift-ui/sync_pbxproj.rb         # Sync Swift files to Xcode
 **NEVER push git tags manually. Always use the release scripts.**
 
 ```bash
-# Android release
-./scripts/release-android.sh
+# Android release: prints the exact command to run next
+./scripts/release-android.sh --check
+# Same, from a cloud session, branch or worktree
+./scripts/release-android.sh --check --dispatch
 ```
 
 Release scripts check for existing tags, increment correctly, provide confirmation prompts, and ensure you're on the right commit.
