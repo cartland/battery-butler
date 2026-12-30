@@ -1,13 +1,13 @@
 # Google Play Publishing Setup
 
 This document explains how to configure GitHub Actions to automatically publish
-the Android app to Google Play's internal test track when a tag matching
-`android/N` is pushed.
+the Android app to Google Play's internal test track. Releases are started with
+`./scripts/release-android.sh`, which creates an `android/N` tag.
 
 ## How It Works
 
-When you push a tag like `android/123`:
-1. GitHub Actions validates the tag format
+For a tag like `android/123`, `.github/workflows/release-android.yml`:
+1. Checks that the required CI jobs passed on the tagged commit
 2. Builds a signed release bundle (AAB)
 3. Uploads to Google Play internal test track
 
@@ -144,33 +144,34 @@ base64 -i google-services.json | tr -d '\n'
 
 5. Save the Base64 output as the `GOOGLE_SERVICES_JSON_BASE64` secret.
 
+The release run logs `Injected google-services.json for Firebase project: ...`
+when it used the real file.
+
 **Do not commit the real file.** The committed mock is intentional; replacing it
 in the repo would publish a live API key.
 
 ## Publishing a Release
 
-Once secrets are configured, publish using one of these methods:
-
-### Option 1: Push a tag (recommended)
+Always use the release script. It checks CI, picks the next version number and
+creates the tag. **Do not create or push `android/N` tags yourself**: that skips
+the script's checks.
 
 ```bash
-# Check current version codes in Play Console first!
-# Version code must be higher than any previously uploaded version
+# On an up-to-date, clean main, from a computer that can push tags
+./scripts/release-android.sh --check
 
-git tag android/123
-git push origin android/123
+# From a cloud session, a branch or a worktree: releases what is on main
+./scripts/release-android.sh --check --dispatch
 ```
 
-### Option 2: Manual retry (for failed runs)
+`--check` changes nothing. It prints the exact command to run next. Rollbacks and
+override flags are covered in `.claude/skills/release-android/SKILL.md`.
 
-If a tag-triggered run fails transiently, retry it:
+### Retrying a failed release
 
-1. Go to Actions → "Publish Android to Play Store"
-2. Click "Run workflow"
-3. In the branch/tag dropdown, select the existing `android/N` tag
-4. Click "Run workflow"
-
-Note: You must select an existing `android/N` tag. Running on a branch will fail.
+If a release run fails for a temporary reason, open it under Actions → "Release
+Android to Play Store" and choose "Re-run failed jobs". If the cause is in the
+code, fix it on `main` and release the next number.
 
 The action will:
 1. Build the app with the specified versionCode (versionName is defined in `compose-app/build.gradle.kts`)
@@ -201,8 +202,8 @@ language files (e.g., `es-ES`, `fr-FR`) for localized release notes.
 
 ### "Version code already used" error
 - Each versionCode must be unique and higher than previous versions
-- Check Play Console for the latest uploaded version code
-- Use a higher number in your tag
+- The release script always uses the highest `android/N` tag plus one
+- Check Play Console for a version that was uploaded some other way
 
 ### Signing errors
 - Verify KEYSTORE_BASE64 was encoded correctly (no newlines)
@@ -239,7 +240,7 @@ will fail with an error explaining how to increase it.
 
 **To change the safety limit:**
 
-Edit `VERSION_CODE_SAFETY_LIMIT` at the top of `.github/workflows/publish-android.yml`:
+Edit `VERSION_CODE_SAFETY_LIMIT` at the top of `.github/workflows/release-android.yml`:
 
 ```yaml
 env:

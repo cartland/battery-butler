@@ -213,27 +213,6 @@ There's also a separate PR #1326 (Devices default-sort-order feature, CI green
 as of this note, not yet merged) that the user may want folded into this same
 release once merged — check its status too.
 
-### bb-play-pub-stale — `docs/GOOGLE_PLAY_PUBLISHING.md` is stale relative to the actual release flow
-
-**Found 2026-07-04** while debugging Labs sign-in (`bb-gsi-sha1`) and releasing
-android/36–38. The doc describes a `publish-android.yml` workflow that no longer
-exists (`.github/workflows/` only has `release-android.yml`) and a simplified
-"just push a tag" flow with no mention of the sentinel-CI-gate / `--check` /
-`--confirm-tag` wrapper (`scripts/release-android.sh`) that's actually required
-today — see the `release-android` skill and `.agent/ci.md` § Pre-Release CI Gate.
-Following the doc as written (a raw `git tag android/N && git push origin android/N`)
-would bypass the sentinel gate entirely.
-
-The secrets it lists (`KEYSTORE_BASE64`, `KEY_ALIAS`, `KEY_PASSWORD`,
-`GOOGLE_PLAY_SERVICE_ACCOUNT_JSON`) do still match what `release-android.yml`
-actually reads — only the workflow name and release procedure are stale.
-
-**Fix:** update `docs/GOOGLE_PLAY_PUBLISHING.md` to reference `release-android.yml` /
-`scripts/release-android.sh` and describe the sentinel-gate flow (or fold its
-secrets-setup content into the `release-android` skill / README and retire this
-file). Small, docs-only; not urgent since the secrets info is still correct and the
-skill doc is the actual source of truth agents follow.
-
 ### bb-lg42 — DB restore: ViewModel Flows don't re-emit after `restoreFromLegacy` until app restart
 
 **Symptom (android/30 → still present android/31):** after Settings → Restore
@@ -1166,10 +1145,10 @@ release.
 **Deferred**: iOS (both `ios-app-compose-ui` and `ios-app-swift-ui`) — needs its own
 `GoogleService-Info.plist` + SPM/CocoaPods wiring; not started. Desktop — Firebase Crashlytics
 doesn't support JVM desktop targets; would need a different crash-reporting mechanism entirely if
-ever wanted there. **Still needs a real Firebase project**: create one (or reuse an existing
-Google/Firebase account project) registered for `com.chriscartland.batterybutler`, download the
-real `google-services.json`, and replace the mock file — until then Crashlytics silently reports
-nothing real.
+ever wanted there. The real Firebase config is injected into
+release builds from the `GOOGLE_SERVICES_JSON_BASE64` secret, set on 2026-12-30. Releases up to
+`android/83` shipped the mock file and reported nothing. The mock stays committed on purpose; see
+`docs/GOOGLE_PLAY_PUBLISHING.md`.
 
 ### bb-data-location-rename — Rename `NetworkMode` → `DataMode` throughout the codebase — DONE 2026-07-07
 
